@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: build and test (macOS)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: build frontend
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: install FFmpeg
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: command -v ffmpeg && command -v ffprobe || brew install ffmpeg
+
+      - name: python tests
+        run: |
+          python -m pip install --quiet --disable-pip-version-check Pillow==11.3.0
+          python -m unittest -v test_workspaces test_promo

@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Adapted from the upstream product-promo template and modified by H3 Studio; see NOTICE.md (Apache-2.0 section 4(b)). -->
+<html lang="zh-CN"><head><meta charset="utf-8"><title>$title</title>
+<style>
+@font-face { font-family:"PingFang SC"; src:local("PingFang SC") }
+@keyframes rise { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:none } }
+@keyframes fade { from { opacity:0 } to { opacity:1 } }
+* { box-sizing:border-box }
+body { margin:0; background:#101820; color:#fff; font-family:"PingFang SC",sans-serif }
+#main { position:relative; width:${width}px; height:${height}px; overflow:hidden; font-size:${font}px }
+.clip { position:absolute; inset:0; width:100%; height:100% }
+.card { display:grid; place-content:center; text-align:center; padding:7%; overflow-wrap:anywhere; background:#101820 }
+.card strong { border-top:.08em solid #f3d679; padding-top:.4em }
+video { object-fit:contain }
+#caption { top:auto; bottom:8%; height:auto; padding:0 8%; text-align:center; font-size:0.52em; overflow-wrap:anywhere }
+#caption span:not(:empty) { background:#101820db; padding:.15em .45em; box-decoration-break:clone }
+#intro strong { animation:rise .4s ease-out both }
+/* clip-relative: the runtime seeks CSS animations from the clip start, so no delay */
+#caption span { animation:rise .35s ease-out both }
+#outro strong { animation:fade .3s linear both }
+</style></head><body>
+<div id="main" data-composition-id="main" data-no-timeline data-start="0" data-duration="$total" data-width="$width" data-height="$height" data-fps="24">
+<div id="intro" class="clip card" data-start="0" data-duration="1.5" data-track-index="0"><strong>$title</strong></div>
+<video id="shot" class="clip" src="shot.mp4" $shot_audio playsinline data-start="1.5" data-duration="$duration" data-track-index="0"></video>
+<div id="caption" class="clip" data-start="1.5" data-duration="$duration" data-track-index="1"><span>$subtitle</span></div>
+<div id="outro" class="clip card" data-start="$ending" data-duration="1" data-track-index="0"><strong>$title</strong></div>
+</div>
+</body></html>

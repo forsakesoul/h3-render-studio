@@ -1,0 +1,73 @@
+# Executed in the prepared Colab notebook, after the Drive support cells.
+import hashlib
+import io
+import json
+import runpy
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+from googleapiclient.errors import HttpError
+from PIL import Image
+
+
+def render_waiting(queue_id, scope):
+    api = open_drive()
+    cache = DriveModelCache(api, drive_cache_name, create=False)
+    url = 'https://raw.githubusercontent.com/forsakesoul/awesome-skills/1d144ced6b90e0b16e02d6bca6a6412d8ceb9d3e/colab-h3/scripts/render_colab.py'
+    runner = urllib.request.urlopen(url, timeout=45).read()
+    if hashlib.sha256(runner).hexdigest() != '97a0fe05133f31b6417ff61418b891f29f65b2bffd9ea6d6c30408ca7a3bc440':
+        raise ValueError('运行器校验失败')
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        query = f"'{queue_id}' in parents and trashed = false and appProperties has {{key='state' and value='queued'}}"
+        jobs = api.list(q=query, orderBy='createdTime', fields='files(id,appProperties)', pageSize=50).execute()['files']
+        for entry in jobs:
+            fid, prop = entry['id'], entry['appProperties']
+            if prop.get('scope') != scope:
+                continue
+            # A preallocated Drive ID gives exactly one worker the claim.
+            try:
+                api.create(body={'id':prop['claim'], 'name':'claim-'+fid, 'parents':[queue_id]}, fields='id').execute()
+            except HttpError as exc:
+                if exc.resp.status == 409: continue
+                raise
+            def status(value, **extra):
+                api.update(fileId=fid, body={'appProperties':dict(prop, state=value, **extra)},fields='id').execute(num_retries=3)
+            try:
+                status('running')
+                meta = api.get(fileId=fid,fields='size').execute()
+                if int(meta['size']) > 20*1024**2: raise ValueError('输入包过大')
+                payload = api.get_media(fileId=fid).execute(num_retries=3)
+                if hashlib.sha256(payload).hexdigest() != prop['digest']: raise ValueError('输入包校验失败')
+                with zipfile.ZipFile(io.BytesIO(payload)) as z:
+                    if sum(i.file_size for i in z.infolist()) > 20*1024**2: raise ValueError('素材过大')
+                    job = json.loads(z.read('job.json'))
+                    if job['id'] != prop['job'] or job['scope'] != scope: raise ValueError('任务归属不匹配')
+                    graph = build_graph(json.loads(VIDEO_TEMPLATE),job)
+                    folder = Path('/content/h3-studio') / scope / job['id']
+                    folder.mkdir(parents=True, exist_ok=False)
+                    for name in ['first.png'] + (['last.png'] if job['ending'] else []):
+                        data = z.read(name)
+                        with Image.open(io.BytesIO(data)) as im:
+                            if im.format != 'PNG' or im.width*im.height > 24000000: raise ValueError('图片格式或尺寸不支持')
+                            im.verify()
+                        (folder/name).write_bytes(data)
+                (folder/'01-shot.json').write_text(json.dumps(graph,ensure_ascii=False))
+                (folder/'render_colab.py').write_bytes(runner)
+                output_name = 'H3 '+scope+' '+job['id']
+                runtime = runpy.run_path(str(folder/'render_colab.py'),init_globals=dict(globals(),h3_scene_directory=folder,h3_drive_folder=output_name))
+                out = drive_folder(api, cache.root, output_name, create=False)
+                video, poster = export_shot(folder, job['size'])
+                if RENDER_SIZE[job['size']] != job['size']:
+                    runtime['archive'](video, 'video/mp4')
+                    runtime['archive'](poster, 'image/png')
+                png = drive_find(api, out, poster.name)
+                mp4 = drive_find(api, out, video.name)
+                status('done', png=png['id'], mp4=mp4['id'], pngMD5=png['md5Checksum'], mp4MD5=mp4['md5Checksum'])
+            except (Exception,KeyboardInterrupt) as exc:
+                status('failed',reason=type(exc).__name__)
+                raise
+            deadline = time.monotonic()+120
+        time.sleep(8)
+    print('队列空闲，已停止监听。若这是专用 GPU，请在 Colab 中释放运行时。')

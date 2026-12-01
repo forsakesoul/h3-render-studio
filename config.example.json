@@ -1,0 +1,8 @@
+{
+  "keychain": {
+    "service": "REPLACE_WITH_KEYCHAIN_SERVICE_NAME",
+    "account": "REPLACE_WITH_KEYCHAIN_ACCOUNT_NAME"
+  },
+  "drive_cache_url": "https://drive.google.com/drive/folders/REPLACE_WITH_DRIVE_FOLDER_ID",
+  "notebook_url": "https://colab.research.google.com/drive/REPLACE_WITH_NOTEBOOK_ID"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "h3-render-studio",
+  "private": true,
+  "scripts": {
+    "build": "L=$(cat node_modules/react/LICENSE) && test -n \"$L\" && esbuild app.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --banner:js=\"/*! $L */\" --outfile=dist/studio.js && cp index.html style.css dist/"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
