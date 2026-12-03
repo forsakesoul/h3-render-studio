@@ -74,3 +74,35 @@
 !examples/nakama-project-context/assets/azure-zh/scope.wav
 !examples/nakama-project-context/assets/azure-zh/snapshot.wav
 !examples/nakama-project-context/assets/azure-zh/unlink.wav
+!docs/h3-studio-intro-en.mp4
+!docs/h3-studio-intro-en.png
+!docs/h3-studio-intro-en.srt
+!examples/intro-en/
+!examples/intro-en/README.md
+!examples/intro-en/build.py
+!examples/intro-en/layout.html
+!examples/intro-en/scenes.json
+!examples/intro-en/studio.webp
+!examples/intro-en/library.webp
+!examples/intro-en/detail.webp
+!examples/intro-en/edit.webp
+!examples/intro-en/render.webp
+!examples/intro-en/export.webp
+!examples/intro-en/download.webp
+!examples/intro-en/voice/
+!examples/intro-en/voice/shot.wav
+!examples/intro-en/voice/studio.wav
+!examples/intro-en/voice/library.wav
+!examples/intro-en/voice/apply.wav
+!examples/intro-en/voice/edit.wav
+!examples/intro-en/voice/render.wav
+!examples/intro-en/voice/export.wav
+!examples/intro-en/voice/download.wav
+!examples/intro-en/verify.py
+!examples/intro-en/synthesize.py
+!web/i18n.js
+!web/en.json
+!web/language.jsx
+!web/guide.jsx
+!Open Studio.command
+!Install Launcher.command

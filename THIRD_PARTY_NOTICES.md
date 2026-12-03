@@ -57,3 +57,7 @@ OpenAI 使用条款的「内容所有权」说明，在法律允许的范围内�
 ## Nakama 跨仓编组演示素材
 
 示例的五段中文 WAV 是使用 Microsoft Azure AI Speech 合成的定稿旁白，音色为 zh-CN-YunxiNeural。Azure 服务的使用适用微软的服务条款。示例中的终端编组图取自 Nakama 项目的中文使用演示，随附的是单张示意帧。字体由渲染机器提供。[Nakama 中文使用演示](https://github.com/forsakesoul/herdr-nakama/blob/f731d6f5e2e08097c24a9e3241b641e833aa0414/docs/media/nakama-usage-zh.mp4) · [Azure AI Speech](https://azure.microsoft.com/products/ai-services/ai-speech)
+
+## 英文介绍片
+
+英文介绍片使用本项目英文工作台的操作截图，画面中的镜头与文案为合成演示素材，开场渐变由 FFmpeg 生成。八段英语旁白使用 Microsoft Azure Speech 的 en-US-JennyNeural 标准音色合成。仓库随片提供用于重建的 WAV；语音的使用与再分发适用 Microsoft Azure 服务条款，本项目不对旁白另行授予 Apache-2.0 许可。[英文版制作与重建说明](examples/intro-en/README.md)

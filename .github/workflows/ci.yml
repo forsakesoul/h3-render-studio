@@ -45,5 +45,8 @@ jobs:
           python -m pip install --quiet --disable-pip-version-check Pillow==11.3.0
           python -m unittest -v test_workspaces test_promo
 
+      - name: verify English narration and subtitles
+        run: python examples/intro-en/verify.py docs/h3-studio-intro-en.mp4
+
       - name: test release tools with local fixtures
         run: /bin/bash release/h3-studio/tests/run-tests.sh

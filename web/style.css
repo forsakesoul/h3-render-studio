@@ -232,3 +232,17 @@ img{display:block}
 .connection-guide li+li{margin-top:10px}
 .connection-guide a{text-decoration:underline;text-underline-offset:2px}
 .connection-guide code{font-family:var(--mono)}
+
+/* Language selection also stays available before pairing a Mac. */
+.language-picker{display:flex;align-items:center;justify-content:flex-end;gap:.6rem;color:var(--mute);font-size:.85rem}
+.language-picker select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:6px;padding:.35rem}
+.settings .language-picker{flex-wrap:wrap;justify-content:space-between;padding:.45rem}
+.guide-page{max-width:52rem;margin:auto;padding:clamp(1rem,4vw,3rem);height:100dvh;overflow:auto}
+.guide-page h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;letter-spacing:-.03em;margin:1em 0 .5em}
+.guide-page .connection-guide>p{max-width:60ch;font-size:1.1rem;color:var(--mute)}
+.guide-page details{margin:1rem 0;padding:clamp(.85rem,2vw,1.5rem);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.guide-page summary{font-size:1.08rem}
+.guide-page li>div{margin-top:.4rem;color:var(--green-ink)}
+.rail-help{display:grid;place-items:center;width:40px;height:40px;text-decoration:none;font-weight:650}
+
+.guide-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}

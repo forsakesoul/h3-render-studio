@@ -1,9 +1,10 @@
+import {t} from './i18n';
 import React, {useEffect, useRef, useState} from 'react';
 import {request} from './connector';
 
 export const INTRO = 1.5;
 export const OUTRO = 1;
-const NAMES = {intro: '片头', shot: '原镜头', outro: '片尾', cap: '字幕', aud: '音轨'};
+const NAMES = {intro: "片头", shot: "原镜头", outro: "片尾", cap: "字幕", aud: "音轨"};
 
 export const fmt = x => {
   const m = Math.floor(x / 60), s = x % 60;
@@ -124,8 +125,8 @@ export default function Editor(props) {
   const videoUrl = mode === 'promo' ? promoMedia.url : shot.url;
   // The probe's numbers when it worked, otherwise the browser's own metadata for the shot.
   const shotInfo = probeOk || (shotMetaOk ? {duration: shotMetaOk.duration, width: shotMetaOk.width, height: shotMetaOk.height} : null);
-  const sizeText = shotInfo ? shotInfo.width + ' × ' + shotInfo.height : '读取中…';
-  const durText = shotInfo ? shotInfo.duration.toFixed(2) + ' s' : (probe?.error ? '读取失败' : '读取中…');
+  const sizeText = shotInfo ? shotInfo.width + ' × ' + shotInfo.height : t('读取中…');
+  const durText = shotInfo ? shotInfo.duration.toFixed(2) + ' s' : (probe?.error ? t('读取失败') : t('读取中…'));
   const frameSize = mode === 'promo' && finite(promo?.width) ? {w: promo.width, h: promo.height}
     : mode === 'promo' && legacy ? (finite(legacyOk?.width) ? {w: legacyOk.width, h: legacyOk.height} : null)
       : probeOk ? {w: probeOk.width, h: probeOk.height} : shotMetaOk ? {w: shotMetaOk.width, h: shotMetaOk.height} : null;
@@ -320,18 +321,18 @@ export default function Editor(props) {
   // Title cards replace the frame in intro/outro; the caption sits over the shot segment, independently of it.
   function overlay() {
     if (native) return null;
-    if (seg === 'intro' || seg === 'outro') return <div className="tc"><span>{draft.title || '标题'}</span></div>;
+    if (seg === 'intro' || seg === 'outro') return <div className="tc"><span>{draft.title || t('标题')}</span></div>;
     if (seg === 'shot' && draft.sub) return <div className="cap"><span>{draft.sub}</span></div>;
     return null;
   }
 
   function screen() {
     if (!job) return <div className="empty">{emptyText}</div>;
-    if (readOnly) return <div className="empty">本机连接器版本较旧，请重新运行 打开工作台.command 更新后查看预览</div>;
-    if (job.state !== 'done') return <div className="empty">{job.state === 'failed' ? '执行失败 · ' + (job.reason || '') : '等待渲染'}</div>;
+    if (readOnly) return <div className="empty">{t('本机连接器版本较旧，请重新运行 打开工作台.command 更新后查看预览')}</div>;
+    if (job.state !== 'done') return <div className="empty">{job.state === 'failed' ? t('执行失败 · ') + (t(job.reason) || '') : t('等待渲染')}</div>;
     const failed = mode === 'promo' ? promoMedia : shot;
-    if (failed.error) return <div className="empty">{failed.error}<button onClick={failed.retry}>重试加载</button></div>;
-    if (!videoUrl && native) return <div className="empty">正在加载…</div>;
+    if (failed.error) return <div className="empty">{t(failed.error)}<button onClick={failed.retry}>{t('重试加载')}</button></div>;
+    if (!videoUrl && native) return <div className="empty">{t('正在加载…')}</div>;
     return <>
       {videoUrl && <video ref={videoRef} className="stage" src={videoUrl} playsInline preload="auto"
         style={{visibility: native || seg === 'shot' ? 'visible' : 'hidden'}}
@@ -345,83 +346,83 @@ export default function Editor(props) {
 
   function inspector() {
     if (form) return form;
-    if (!job) return <aside className="inspector"><div className="empty">选择左侧的一条记录。</div></aside>;
+    if (!job) return <aside className="inspector"><div className="empty">{t('选择左侧的一条记录。')}</div></aside>;
     if (job.state !== 'done') return <aside className="inspector">
       <h3>{job.prompt}</h3>
-      <div className="sub">{job.state === 'failed' ? '执行失败' : '等待渲染'}{job.reason ? ' · ' + job.reason : ''}</div>
-      <div className="kv"><span>尺寸</span><b>{job.size.replace('x', ' × ')}</b></div>
-      {!readOnly && <button className="primary" disabled={busy} onClick={onSync}>同步结果</button>}
+      <div className="sub">{job.state === 'failed' ? t('执行失败') : t('等待渲染')}{job.reason ? ' · ' + t(job.reason) : ''}</div>
+      <div className="kv"><span>{t('尺寸')}</span><b>{job.size.replace('x', ' × ')}</b></div>
+      {!readOnly && <button className="primary" disabled={busy} onClick={onSync}>{t('同步结果')}</button>}
     </aside>;
     if (mode === 'shot') return <aside className="inspector">
-      <h3>原镜头</h3><div className="sub">{job.prompt}</div>
-      <div className="kv"><span>来源</span><b>01-shot.mp4（只读）</b></div>
-      <div className="kv"><span>尺寸</span><b>{shotInfo ? sizeText : job.size.replace('x', ' × ')}</b></div>
-      <div className="kv"><span>时长</span><b>{durText}</b></div>
-      <div className="kv"><span>音轨</span><b>{probeOk ? (probeOk.audio ? '有' : '无') : '—'}</b></div>
-      <button className="primary green" disabled={busy || readOnly} onClick={onApplyTemplate}>✦ 套用模板</button>
-      <div className="sub">原镜头不会被修改；每次生成都另存一份工程和成片。</div>
+      <h3>{t('原镜头')}</h3><div className="sub">{job.prompt}</div>
+      <div className="kv"><span>{t('来源')}</span><b>{t('01-shot.mp4（只读）')}</b></div>
+      <div className="kv"><span>{t('尺寸')}</span><b>{shotInfo ? sizeText : job.size.replace('x', ' × ')}</b></div>
+      <div className="kv"><span>{t('时长')}</span><b>{durText}</b></div>
+      <div className="kv"><span>{t('音轨')}</span><b>{probeOk ? (probeOk.audio ? t('有') : t('无')) : '—'}</b></div>
+      <button className="primary green" disabled={busy || readOnly} onClick={onApplyTemplate}>{t('✦ 套用模板')}</button>
+      <div className="sub">{t('原镜头不会被修改；每次生成都另存一份工程和成片。')}</div>
     </aside>;
     const locked = busy || readOnly || legacy;
     return <aside className="inspector">
-      <h3>产品短片</h3>
-      <div className="sub">{job.prompt} · {legacy ? '旧成片' : mode === 'promo' ? '已生成' : '未生成'}</div>
+      <h3>{t('产品短片')}</h3>
+      <div className="sub">{job.prompt} · {legacy ? t('旧成片') : mode === 'promo' ? t('已生成') : t('未生成')}</div>
       {legacy && <>
-        <div className="note">旧成片没有标题和字幕记录，只能预览和下载。要修改，请从原镜头重新套用模板。</div>
-        <button className="primary green" disabled={busy || readOnly} onClick={onApplyTemplate}>从原镜头重新套模板</button>
+        <div className="note">{t('旧成片没有标题和字幕记录，只能预览和下载。要修改，请从原镜头重新套用模板。')}</div>
+        <button className="primary green" disabled={busy || readOnly} onClick={onApplyTemplate}>{t('从原镜头重新套模板')}</button>
       </>}
       {block === 'shot' && !legacy && <>
-        <div className="kv"><span>来源</span><b>01-shot.mp4（只读）</b></div>
-        <div className="kv"><span>画幅</span><b>{shotInfo ? sizeText + ' · 完整画面' : '读取中…'}</b></div>
-        <div className="kv"><span>时长</span><b>{shotInfo ? durText + ' · 不可裁剪' : durText}</b></div>
-        <div className="kv"><span>音轨</span><b>{probeOk ? (probeOk.audio ? 'AAC · 仅镜头段' : '无') : '—'}</b></div>
+        <div className="kv"><span>{t('来源')}</span><b>{t('01-shot.mp4（只读）')}</b></div>
+        <div className="kv"><span>{t('画幅')}</span><b>{shotInfo ? sizeText + t(' · 完整画面') : t('读取中…')}</b></div>
+        <div className="kv"><span>{t('时长')}</span><b>{shotInfo ? durText + t(' · 不可裁剪') : durText}</b></div>
+        <div className="kv"><span>{t('音轨')}</span><b>{probeOk ? (probeOk.audio ? t('AAC · 仅镜头段') : t('无')) : '—'}</b></div>
       </>}
       {(block === 'intro' || block === 'outro' || block === 'shot') && !legacy && <div className="f">
-        <label>片头与片尾标题（共用，1–48 字）</label>
+        <label>{t('片头与片尾标题（共用，1–48 字）')}</label>
         <input ref={inputRef} maxLength={48} value={draft.title} disabled={locked}
           onChange={e => onEdit({title: e.target.value})}/></div>}
       {(block === 'cap' || block === 'shot') && !legacy && <div className="f">
-        <label>镜头字幕（可选，最多 100 字）</label>
+        <label>{t('镜头字幕（可选，最多 100 字）')}</label>
         <textarea rows="3" maxLength={100} value={draft.sub} disabled={locked}
           onChange={e => onEdit({sub: e.target.value})}/></div>}
-      {block === 'aud' && <div className="kv"><span>音轨</span><b>{probeOk?.audio ? 'AAC · 仅镜头段' : '无'}</b></div>}
+      {block === 'aud' && <div className="kv"><span>{t('音轨')}</span><b>{probeOk?.audio ? t('AAC · 仅镜头段') : t('无')}</b></div>}
       {!legacy && <button className="primary" disabled={!canCompose || busy || readOnly} onClick={onCompose}>
-        {mode === 'promo' ? '重新生成 MP4' : '生成 MP4'}</button>}
-      {!legacy && <div className="sub">生成会在本机合成，完成后预览切换为成片。</div>}
+        {mode === 'promo' ? t('重新生成 MP4') : t('生成 MP4')}</button>}
+      {!legacy && <div className="sub">{t('生成会在本机合成，完成后预览切换为成片。')}</div>}
     </aside>;
   }
 
-  const stateLine = job ? (job.state === 'done' ? (legacy ? '旧成片 product-promo.mp4' : mode === 'promo' ? '本机成片 product-promo.mp4' : mode === 'html' ? 'HTML 实时预览 · 未生成' : '01-shot.mp4') : '') : '';
+  const stateLine = job ? (job.state === 'done' ? (legacy ? t('旧成片 product-promo.mp4') : mode === 'promo' ? t('本机成片 product-promo.mp4') : mode === 'html' ? t('HTML 实时预览 · 未生成') : '01-shot.mp4') : '') : '';
   const showCap = mode !== 'shot' && segs.length > 0;
-  return <section className="editor" aria-label="镜头编辑">
+  return <section className="editor" aria-label={t('镜头编辑')}>
     <div className="ehead">
-      <span className="saved">{scope === 'github' ? '工作外' : '工作中'} · 本机工作区</span>
+      <span className="saved">{scope === 'github' ? t('工作外') : t('工作中')}{t('· 本机工作区')}</span>
       <span className="title">{title}</span>
       <div className="menuwrap" ref={menuRef}>
-        <button className="export" aria-expanded={menu} onClick={() => setMenu(m => !m)}>导出</button>
+        <button className="export" aria-expanded={menu} onClick={() => setMenu(m => !m)}>{t('导出')}</button>
         {menu && <div className="menu" role="menu" onClick={e => { if (!e.target.closest('a')) setMenu(false); }}>
-          <button role="menuitem" disabled={!canCompose || busy || readOnly || legacy} onClick={onCompose}>生成 MP4<small>本机 HyperFrames</small></button>
+          <button role="menuitem" disabled={!canCompose || busy || readOnly || legacy} onClick={onCompose}>{t('生成 MP4')}<small>{t('本机 HyperFrames')}</small></button>
           {mode === 'promo' && promoMedia.url
-            ? <a role="menuitem" href={promoMedia.url} download="product-promo.mp4" onClick={() => setTimeout(() => setMenu(false), 0)}>下载 MP4<small>与预览同一份</small></a>
-            : <button role="menuitem" disabled>下载 MP4<small>先选择一个成片</small></button>}
-          <button role="menuitem" disabled={!job || busy || readOnly} onClick={() => onReveal('job')}>打开镜头目录</button>
-          <button role="menuitem" disabled={mode !== 'promo' || busy || readOnly} onClick={() => onReveal('promo')}>打开短片工程<small>index.html</small></button>
+            ? <a role="menuitem" href={promoMedia.url} download="product-promo.mp4" onClick={() => setTimeout(() => setMenu(false), 0)}>{t('下载 MP4')}<small>{t('与预览同一份')}</small></a>
+            : <button role="menuitem" disabled>{t('下载 MP4')}<small>{t('先选择一个成片')}</small></button>}
+          <button role="menuitem" disabled={!job || busy || readOnly} onClick={() => onReveal('job')}>{t('打开镜头目录')}</button>
+          <button role="menuitem" disabled={mode !== 'promo' || busy || readOnly} onClick={() => onReveal('promo')}>{t('打开短片工程')}<small>index.html</small></button>
         </div>}
       </div>
     </div>
     <div className="mid">
       {clips}
       <div className="preview">
-        <div className="pbar">预览 <small>{stateLine}</small></div>
+        <div className="pbar">{t('预览')}<small>{stateLine}</small></div>
         <div className="stagewrap">
           <div className="screen" style={{aspectRatio: frameSize ? `${frameSize.w} / ${frameSize.h}` : '3 / 2'}}>{screen()}</div>
         </div>
         <div className="player">
-          <div className="prog" ref={progRef} onClick={progressClick} role="slider" aria-label="播放进度" aria-valuemin={0} aria-valuemax={total}>
+          <div className="prog" ref={progRef} onClick={progressClick} role="slider" aria-label={t('播放进度')} aria-valuemin={0} aria-valuemax={total}>
             <i ref={fillRef}/><b ref={knobRef}/></div>
           <div className="pctl">
             <span ref={timeRef}>{fmt(0)} / {fmt(total)}</span>
-            <button className="play" disabled={!total} onClick={togglePlay} aria-label={playing ? '暂停' : '播放'}>{playing ? '❚❚' : '▶'}</button>
-            <span>{notice}</span>
+            <button className="play" disabled={!total} onClick={togglePlay} aria-label={playing ? t('暂停') : t('播放')}>{playing ? '❚❚' : '▶'}</button>
+            <span>{t(notice)}</span>
           </div>
         </div>
       </div>
@@ -429,36 +430,36 @@ export default function Editor(props) {
     </div>
     <div className="tl">
       <div className="ttool">
-        <button className="ib" aria-pressed="true" title="选择">⬉</button>
-        <button className="ib" disabled title="分割（规划中）">✂</button>
-        <button className="ib" disabled={!total} onClick={() => seek(0)} title="跳到开头">⇤</button>
-        <button className="ib" disabled={!total} onClick={() => seek(totalRef.current)} title="跳到结尾">⇥</button>
+        <button className="ib" aria-pressed="true" title={t('选择')}>⬉</button>
+        <button className="ib" disabled title={t('分割（规划中）')}>✂</button>
+        <button className="ib" disabled={!total} onClick={() => seek(0)} title={t('跳到开头')}>⇤</button>
+        <button className="ib" disabled={!total} onClick={() => seek(totalRef.current)} title={t('跳到结尾')}>⇥</button>
         <span className="sp"/>
-        <small>中段按镜头实际时长排列 · 片头/片尾/字幕可编辑</small>
+        <small>{t('中段按镜头实际时长排列 · 片头/片尾/字幕可编辑')}</small>
         <span className="sp"/>
-        <button className="ib" onClick={() => setZoom(z => Math.max(1, z - 0.25))} aria-label="缩小">－</button>
-        <input className="zoom" type="range" min="1" max="3" step="0.1" value={zoom} aria-label="时间轴缩放"
+        <button className="ib" onClick={() => setZoom(z => Math.max(1, z - 0.25))} aria-label={t('缩小')}>－</button>
+        <input className="zoom" type="range" min="1" max="3" step="0.1" value={zoom} aria-label={t('时间轴缩放')}
           onChange={e => setZoom(Number(e.target.value))}/>
-        <button className="ib" onClick={() => setZoom(z => Math.min(3, z + 0.25))} aria-label="放大">＋</button>
+        <button className="ib" onClick={() => setZoom(z => Math.min(3, z + 0.25))} aria-label={t('放大')}>＋</button>
       </div>
       <div className="tbody">
         <div className="heads">
-          <div className="trk-h">▣ 视频</div>
-          <div className="trk-h cap">T 字幕</div>
-          <div className="trk-h aud">♫ 音轨</div>
+          <div className="trk-h">{t('▣ 视频')}</div>
+          <div className="trk-h cap">{t('T 字幕')}</div>
+          <div className="trk-h aud">{t('♫ 音轨')}</div>
         </div>
         <div className="lanes" style={{width: zoom * 100 + '%'}} onPointerDown={scrub}>
           <div className="ruler">{Array.from({length: Math.min(200, Math.ceil(total) + 1)}, (_, i) => i).map(i =>
             <span key={i} style={{left: pct(i)}}>{fmt(i).slice(0, 5)}</span>)}</div>
           <div className="lane">{segs.map(s => <button key={s.k} className={'blk ' + (s.k === 'shot' ? 'shot' : 'title') + (block === s.k ? ' sel' : '')}
-            style={{left: pct(s.start), width: pct(s.dur)}} onClick={() => setBlock(s.k)}>{NAMES[s.k]}</button>)}
-            {!segs.length && <span className="noaud">镜头渲染完成后显示</span>}</div>
+            style={{left: pct(s.start), width: pct(s.dur)}} onClick={() => setBlock(s.k)}>{t(NAMES[s.k])}</button>)}
+            {!segs.length && <span className="noaud">{t('镜头渲染完成后显示')}</span>}</div>
           <div className="lane cap">{showCap ? <button className={'blk capb' + (block === 'cap' ? ' sel' : '')}
-            style={{left: pct(INTRO), width: pct(shotDur)}} onClick={() => setBlock('cap')}>{draft.sub || '＋ 添加字幕'}</button> : null}</div>
+            style={{left: pct(INTRO), width: pct(shotDur)}} onClick={() => setBlock('cap')}>{draft.sub || t('＋ 添加字幕')}</button> : null}</div>
           <div className="lane aud">{probeOk && probeOk.audio && segs.length
             ? <button className={'blk audb' + (block === 'aud' ? ' sel' : '')} style={{left: pct(mode === 'shot' ? 0 : INTRO), width: pct(shotDur)}}
               onClick={() => setBlock('aud')}><i/></button>
-            : <span className="noaud">{segs.length ? '镜头无音轨 · 成片仅视频轨' : ''}</span>}</div>
+            : <span className="noaud">{segs.length ? t('镜头无音轨 · 成片仅视频轨') : ''}</span>}</div>
           <div className="playhead" ref={headRef}/>
         </div>
       </div>
