@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {disconnect, paired, request} from './connector';
+import {disconnect, paired, pairLaunch, request} from './connector';
 import Studio from './studio';
 import {emptyShot} from './ShotEditor';
 
@@ -8,7 +8,7 @@ const REQUIRED = ['compose', 'media', 'probe'];
 const help = {
   title: '联机说明',
   text: [
-    '日常启动　点击「启动本机工作台」。Chrome 若询问是否打开 H3 Studio Launcher，选择「打开」。新页面显示「本机已连接」后，就可以保存镜头。',
+    '日常启动　点击「启动本机工作台」。Chrome 若询问是否打开 H3 Studio Launcher，选择「打开」。当前页面显示「本机已连接」后，就可以保存镜头。',
     '首次使用或换 Mac　用有仓库访问权的 GitHub 账号取得项目文件，准备好 Node.js（含 npm）、Python 3 和 Pillow，再双击项目里的「安装浏览器启动器.command」。Vercel 项目权限用于管理网站部署。',
     '点击后没反应　确认项目仍在原位置。若移动过目录，在新位置重新运行安装程序；也可以直接双击同目录的「打开工作台.command」启动并查看终端提示。',
     '开始渲染　在「工作外」保存镜头，点「提交到 Drive」，再点「连接 Colab」，按提示在自己的笔记本运行执行单元。完成后点「同步结果」取回 PNG 和 MP4。「工作中」的素材仅保存在本机。'
@@ -35,12 +35,56 @@ function Dialog({info, close}) {
   </dialog>;
 }
 
-function Gate({onPreview, onHelp}) {
+function Gate({onPreview, onHelp, onConnected}) {
+  const [waiting, setWaiting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const pending = useRef(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  async function launch() {
+    if (pending.current) return;
+    if (location.origin === 'http://127.0.0.1:18766') {
+      location.assign('/open');
+      return;
+    }
+    if (location.origin !== 'https://h3-render-studio.vercel.app') {
+      setNotice('请从 https://h3-render-studio.vercel.app 启动，或双击「打开工作台.command」。');
+      return;
+    }
+    const controller = new AbortController();
+    pending.current = controller;
+    const nonce = crypto.randomUUID().replaceAll('-', '');
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    setWaiting(true);
+    setNotice('请允许打开启动器，并允许浏览器访问本地网络。');
+    try {
+      location.href = 'h3studio://launch/' + nonce;
+      while (!controller.signal.aborted) {
+        try {
+          await pairLaunch(nonce, controller.signal);
+          break;
+        } catch {
+          if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, 750));
+        }
+      }
+      if (controller.signal.aborted) throw Error('连接超时。请重新安装本版浏览器启动器，退出旧连接器后重试，并允许本地网络访问。');
+      const data = await request('github', 'list', {}, controller.signal);
+      if (!controller.signal.aborted) onConnected(data);
+    } catch (error) {
+      disconnect();
+      setNotice(error.message);
+    } finally {
+      clearTimeout(timeout);
+      pending.current = null;
+      setWaiting(false);
+    }
+  }
   return <section className="gate panel">
     <div className="slate" aria-hidden="true"><div className="clapper"/><b>H3</b><span>24 FPS</span></div>
     <h1>私人影像工作台</h1><p>连接这台 Mac，打开你的镜头和渲染记录。</p>
-    <a className="primary" href="h3studio://launch" rel="noreferrer">启动本机工作台 ↗</a>
-    <button onClick={onPreview}>预览空白工作台</button>
+    <button className="primary" onClick={launch} disabled={waiting}>{waiting ? '等待本机连接…' : '启动本机工作台'}</button>
+    {notice && <p role="status">{notice}</p>}
+    <button disabled={waiting} onClick={onPreview}>预览空白工作台</button>
     <button onClick={onHelp}>联机说明</button>
   </section>;
 }
@@ -59,12 +103,14 @@ function App() {
   const actions = useRef({});
   const outdated = mode === 'online' && features !== null && !REQUIRED.every(f => features.includes(f));
 
+  function connected(data) {
+    setInitial(data);
+    setFeatures(data.features || []);
+    setMode('online');
+  }
+
   useEffect(() => {
-    if (paired()) request('github', 'list').then(data => {
-      setInitial(data);
-      setFeatures(data.features || []);
-      setMode('online');
-    }).catch(e => {
+    if (paired()) request('github', 'list').then(connected).catch(e => {
       disconnect();
       show({title: '连接失败', text: e.message});
     });
@@ -91,7 +137,7 @@ function App() {
 
   if (mode === 'gate') {
     return <>
-      <Gate onPreview={() => setMode('preview')} onHelp={() => show(help)}/>
+      <Gate onConnected={connected} onPreview={() => setMode('preview')} onHelp={() => show(help)}/>
       {dialog && <Dialog info={dialog} close={() => show(null)}/>}
     </>;
   }

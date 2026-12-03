@@ -18,13 +18,13 @@ export function disconnect() {
   sessionStorage.removeItem(storedKey);
 }
 
-export async function request(scope, action, fields = {}) {
+export async function request(scope, action, fields = {}, signal) {
   const key = sessionStorage.getItem(storedKey);
   if (!key) throw Error('请先通过本机连接器打开工作台。');
   let response;
   try {
     response = await fetch('http://127.0.0.1:18766/api', {
-      method: 'POST',
+      method: 'POST', signal,
       headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key},
       body: JSON.stringify({scope, action, ...fields})
     });
@@ -42,4 +42,14 @@ export async function request(scope, action, fields = {}) {
   // ponytail: 旧连接器不返回 promos；这里补齐，让版本横幅接管而不是整页崩溃。
   if (action === 'list') return {...data, jobs: (data.jobs || []).map(job => ({...job, promos: job.promos || []}))};
   return data;
+}
+
+export async function pairLaunch(nonce, signal) {
+  const reply = await fetch('http://127.0.0.1:18766/pair', {
+    method: 'POST', headers: {'X-H3-Launch': nonce}, signal, redirect: 'error'
+  });
+  if (!reply.ok) throw Error('连接器尚未配对');
+  const {pair} = await reply.json();
+  if (!pair) throw Error(BAD_RESPONSE);
+  sessionStorage.setItem(storedKey, pair);
 }

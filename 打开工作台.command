@@ -1,6 +1,9 @@
 #!/bin/zsh
 set -eu
-cd "${0:a:h}"
+cd "${0:A:h}"
+if [[ ${1:-} == --browser-launch ]]; then
+  exec /usr/bin/python3 agent.py http://127.0.0.1:18766 --no-open --approve-launch "${2:-}"
+fi
 if ! command -v npm >/dev/null; then
   print -u2 '请先安装 Node.js（含 npm）并重新打开工作台。'
   exit 1
