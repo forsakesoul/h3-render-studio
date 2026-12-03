@@ -224,3 +224,11 @@ img{display:block}
 .dialog textarea{width:100%;height:220px;font:12.5px/1.5 var(--mono);margin:10px 0}
 .dialog .actions{display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .dialog .actions button,.dialog .actions a{padding:7px 14px;border-radius:9px;background:var(--soft);text-decoration:none}
+
+.connection-guide{line-height:1.6;overflow-wrap:anywhere}
+.connection-guide details{border-top:1px solid var(--line);padding:10px 0}
+.connection-guide summary{font-weight:650;cursor:pointer}
+.connection-guide ol{padding-left:1.5em}
+.connection-guide li+li{margin-top:10px}
+.connection-guide a{text-decoration:underline;text-underline-offset:2px}
+.connection-guide code{font-family:var(--mono)}

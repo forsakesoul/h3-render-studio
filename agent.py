@@ -346,7 +346,7 @@ def dispatch(data):
             except (OSError,ValueError): continue
             rows.append(row)
         return {'path':'~/'+str(root.relative_to(Path.home())), 'jobs':sorted(rows,key=lambda x:x['created'],reverse=True),
-                'features':['compose','media','probe']}
+                'features':['compose','media','probe','shutdown']}
     if action=='save':return create(scope,data)
     if action=='connect':
         queue=drive.queue(scope)
@@ -413,6 +413,14 @@ def consume_launch(nonce):
     return 0 <= time.time() - created <= LAUNCH_TTL
 
 
+class ConnectorServer(ThreadingHTTPServer):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.activity_lock = threading.Lock()
+        self.active_requests = 0
+        self.stop_request = None
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def cors(self):
@@ -465,14 +473,34 @@ class Handler(BaseHTTPRequestHandler):
         if (self.path!='/api' or (not hosted and origin != self.server.origin)
             or not secrets.compare_digest(self.headers.get('Authorization',''),'Bearer '+expected)):
             return self.reply(403,{'error':'请从本机连接器打开工作台'})
-        video=None
+        with self.server.activity_lock:
+            if self.server.stop_request:
+                return self.reply(503, {'error':'本机服务正在关闭'})
+            self.server.active_requests += 1
         try:
-            size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=LIMIT:return self.reply(413,{'error':'请求体过大'})
-            try: data=json.loads(self.rfile.read(size))
+            try:
+                size=int(self.headers.get('Content-Length','0'))
+                if not 0<size<=LIMIT:return self.reply(413,{'error':'请求体过大'})
+                data=json.loads(self.rfile.read(size))
             except ValueError: return self.reply(400,{'error':'请求格式无效'})
             if not isinstance(data,dict): return self.reply(400,{'error':'请求格式无效'})
-            action=data.get('action')
+            if data.get('action') != 'shutdown':
+                return self.handle_action(data)
+            with self.server.activity_lock:
+                if self.server.active_requests > 1:
+                    return self.reply(409, {'error':'本机仍在处理请求，请在操作完成后重试。'})
+                self.server.stop_request = threading.current_thread()
+            self.server.shutdown()
+            self.server.server_close()
+            return self.reply(200, {'stopped':True})
+        finally:
+            with self.server.activity_lock:
+                self.server.active_requests -= 1
+
+    def handle_action(self, data):
+        video=None
+        action=data.get('action')
+        try:
             if action in ('promo','media'):
                 try:
                     if action=='media': video,mime=open_media(data)
@@ -516,7 +544,7 @@ if __name__=='__main__':
             args.error('后台启动需要本机来源和 --no-open')
         approve_launch(opts.approve_launch)
     try:
-        server=ThreadingHTTPServer(('127.0.0.1',18766),Handler)
+        server=ConnectorServer(('127.0.0.1',18766),Handler)
     except OSError as error:
         if opts.approve_launch and error.errno == errno.EADDRINUSE:
             raise SystemExit(0)
@@ -526,3 +554,6 @@ if __name__=='__main__':
     if not opts.no_open: webbrowser.open(server.origin+'/#pair='+server.pair)
     print('H3 本机连接器已启动：127.0.0.1:18766',flush=True)
     server.serve_forever()
+    # The listener closes before the acknowledgement; keep the request thread alive to finish it.
+    if server.stop_request:
+        server.stop_request.join()
