@@ -1,0 +1,10 @@
+[
+  {"id": "shot", "seconds": 5, "title": "From shot to short film", "line": "A finished H three shot is the starting point for a short film.", "image": "gradient"},
+  {"id": "studio", "seconds": 5, "title": "Choose a finished shot", "line": "In Studio, choose a finished shot from your render history.", "image": "studio"},
+  {"id": "library", "seconds": 5, "title": "Find Product Promo", "line": "Open the template library and select Product Promo.", "image": "library"},
+  {"id": "apply", "seconds": 5, "title": "Apply the template", "line": "Apply the template to add an opening and a closing card.", "image": "detail"},
+  {"id": "edit", "seconds": 6, "title": "Edit the title and caption", "line": "In the panel on the right, set the title and write a caption for your shot.", "image": "edit"},
+  {"id": "render", "seconds": 6, "title": "Render on your Mac", "line": "Choose Generate. Your Mac renders the film and opens the finished preview.", "image": "render"},
+  {"id": "export", "seconds": 5, "title": "Open the export menu", "line": "Open Export to download the same film you just previewed.", "image": "export"},
+  {"id": "download", "seconds": 5, "title": "Download the MP4", "line": "Choose Download MP4 to save the finished film on your Mac.", "image": "download"}
+]

@@ -64,7 +64,11 @@ check "raw README.zh-CN.md"    200 "$(http "$RAW/README.zh-CN.md")"
 check "raw LICENSE"            200 "$(http "$RAW/LICENSE")"
 check "raw demo.py"            200 "$(http "$RAW/demo.py")"
 
-echo "== intro video download (anonymous, follows redirects)"
+check "English intro video"    200 "$(http "$RAW/docs/h3-studio-intro-en.mp4")"
+check "English cover"          200 "$(http "$RAW/docs/h3-studio-intro-en.png")"
+check "English subtitles"      200 "$(http "$RAW/docs/h3-studio-intro-en.srt")"
+
+echo "== Mandarin intro video download (anonymous, follows redirects)"
 if curl_anon -sfL --retry 3 --retry-delay 2 --max-time 120 -o "$TMP/intro.mp4" \
      "$BASE/raw/main/docs/h3-studio-intro.mp4"; then
   check "intro mp4 size (bytes)" 4163528 "$(wc -c < "$TMP/intro.mp4" | tr -d ' ')"
@@ -100,9 +104,9 @@ fi
 echo
 echo "Manual (private/incognito window):"
 echo "  1. $BASE renders the English README and the intro cover image"
-echo "  2. click the cover: the MP4 plays, 44.5 s, with audible Mandarin narration"
-echo "  3. 'Download the narrated MP4' saves the narrated film"
-echo "  4. switch to 简体中文 and repeat"
+echo "  2. click the English cover: the video plays with English narration and captions"
+echo "  3. follow English MP4 and English subtitles; verify both downloads"
+echo "  4. switch to 简体中文: the intro cover plays the 44.5 s Mandarin film"
 
 [ "$fail" = 0 ] || { echo; echo "SOME CHECKS FAILED"; exit 1; }
 echo

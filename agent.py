@@ -552,7 +552,7 @@ if __name__=='__main__':
     server.hosted_pair = secrets.token_urlsafe(32)
     server.origin=opts.origin.rstrip('/');server.pair=secrets.token_urlsafe(32)
     if not opts.no_open: webbrowser.open(server.origin+'/#pair='+server.pair)
-    print('H3 本机连接器已启动：127.0.0.1:18766',flush=True)
+    print('H3 local connector started / H3 本机连接器已启动：127.0.0.1:18766',flush=True)
     server.serve_forever()
     # The listener closes before the acknowledgement; keep the request thread alive to finish it.
     if server.stop_request:

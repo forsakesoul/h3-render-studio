@@ -8,13 +8,13 @@ Turn H3-generated shots into publishable short films. Log your renders in a loca
 
 *Illustration, not a product screenshot.*
 
-![H3 Studio workbench](docs/screenshots/studio.png)
+![H3 Studio workbench](examples/intro-en/render.webp)
 
 ## Intro video
 
-[![Watch the H3 Studio intro](docs/h3-studio-intro.png)](docs/h3-studio-intro.mp4)
+[![Watch the English H3 Studio intro](docs/h3-studio-intro-en.png)](docs/h3-studio-intro-en.mp4)
 
-The 44.5-second intro uses the Product Promo template and includes Mandarin narration and Chinese on-screen captions. The explainer uses workbench screenshots, orange annotations, and a gradient clip rendered by FFmpeg. [Download the narrated MP4](docs/h3-studio-intro.mp4) · [motion-use](https://github.com/leeguooooo/motion-use)
+Follow one shot from the render log to a finished MP4, with English narration and on-screen captions over the English workbench. [English MP4](docs/h3-studio-intro-en.mp4) · [English subtitles](docs/h3-studio-intro-en.srt) · [Mandarin version](docs/h3-studio-intro.mp4) · [Rebuild the English film](examples/intro-en/README.md)
 
 [Rebuild the 49-second Nakama demo from its editable scenes, narration and captions (Chinese)](examples/nakama-project-context/README.md)
 
@@ -25,9 +25,9 @@ The 44.5-second intro uses the Product Promo template and includes Mandarin narr
 - **Compose MP4 locally**: Compositions are built on your machine with a pinned [HyperFrames](https://github.com/heygen-com/hyperframes) release (0.8.123). Each run creates its own project directory.
 - **Template library**: Lists the available templates and "My films". Older films are marked as such.
 
-| Template library | Template detail | Film preview |
+| Template library | Template detail | Title and caption |
 | --- | --- | --- |
-| ![Template library](docs/screenshots/library.png) | ![Template detail](docs/screenshots/detail.png) | ![Film preview](docs/screenshots/promo.png) |
+| ![Template library](examples/intro-en/library.webp) | ![Template detail](examples/intro-en/detail.webp) | ![Title and caption fields](examples/intro-en/edit.webp) |
 
 ## How it works
 
@@ -57,20 +57,20 @@ The local workbench runs on macOS.
 
    ```bash
    /usr/bin/python3 demo.py
-   ./打开工作台.command
+   ./"Open Studio.command"
    ```
 
-   You can also double-click `打开工作台.command` (Open workbench) in Finder. On first run it builds the frontend, starts the connector, and opens the paired workbench in your browser.
-2. Switch to `工作中 work`, open `模板库` (Template library), select `套用产品短片` (Product Promo), choose `本地样例 · Local demo`, and click `套用模板` (Apply template).
-3. Enter a title and click `生成 MP4` (Generate MP4). Once the preview shows the film, choose `导出` → `下载 MP4` (Export → Download MP4).
+   You can also double-click `Open Studio.command` in Finder. On first run it builds the frontend, starts the connector, and opens the paired workbench in your browser.
+2. Switch to `Work work`, open `Template library`, select `Apply Product Promo`, choose `本地样例 · Local demo`, and click `Apply template`.
+3. Enter a title and click `Generate MP4`. Once the preview shows the film, choose `Export` → `Download MP4`.
 
-Optional: double-click `安装浏览器启动器.command` (Install browser launcher) to register a macOS launcher that starts the connector in the background and opens the workbench in the same production tab. Run the installer again when upgrading an older launcher and stop any older connector before retrying.
+Optional: double-click `Install Launcher.command` to register a macOS launcher that starts the connector in the background and opens the workbench in the same production tab. Run the installer again when upgrading an older launcher and stop any older connector before retrying.
 
 The Drive and Colab queue is used only for the `github` (outside work) workspace. The `work` (inside work) workspace supports only local saving and opening folders.
 
 The first time you generate a film, HyperFrames downloads a headless Chromium build (about 90 MB, into `~/.cache/hyperframes/`). On a slow connection, you can run `npx --yes hyperframes@0.8.123 browser ensure` first.
 
-For day-to-day use and the Drive and Colab steps, see [使用说明.md](使用说明.md) (Chinese).
+Choose English or 简体中文 on the start page, in Settings or in the connection guide. The studio initially follows the browser language. For setup links and account permissions, open the [connection guide](https://h3-render-studio.vercel.app/#guide). For more Drive and Colab details, see [使用说明.md](使用说明.md) (Chinese).
 
 ## Drive and Colab first-time setup
 
@@ -78,7 +78,7 @@ This step is needed only for the Drive and Colab features in the `github` (outsi
 
 1. Create the config folder and copy the example: `mkdir -p ~/.config/colab-h3 && cp config.example.json ~/.config/colab-h3/config.json`. Then fill in the fields: `keychain.service` and `keychain.account` name the Keychain item and can be anything you like; `drive_cache_url` is the link to your Drive cache folder; `notebook_url` is the link to your Colab notebook.
 2. Store the OAuth credentials in the Keychain. The credentials are a JSON object with `client_id`, `client_secret`, and `refresh_token`. To obtain them, create an OAuth client in a Google Cloud project, grant the Drive scope (`drive`), and obtain a refresh token. Enter the JSON interactively so it does not stay in your shell history: `security add-generic-password -U -s '<service>' -a '<account>' -w`, then paste the JSON when prompted. `<service>` and `<account>` must match the values in `config.json`.
-3. Verify: start the workbench, open a task in the `github` workspace, and click "Connect Colab". A "Colab execution cell" code box means it worked. This step reads the Keychain and accesses the Drive queue folder, so receiving the code confirms that the credentials, folder, and notebook settings are all usable.
+3. Verify: start the workbench, open a task in the `github` workspace, and click "Connect to Colab". A "Colab notebook cell" code box means it worked. This step reads the Keychain and accesses the Drive queue folder, so receiving the code confirms that the credentials, folder, and notebook settings are all usable.
 
 ## Templates and third-party sources
 

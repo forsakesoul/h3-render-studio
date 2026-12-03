@@ -14,7 +14,9 @@
 
 [![观看 H3 Studio 介绍片](docs/h3-studio-intro.png)](docs/h3-studio-intro.mp4)
 
-44.5 秒的介绍片使用「产品短片」模板，配有中文旁白和中文字幕。讲解片使用工作台截图、橙色标注和 FFmpeg 生成的渐变示例镜头。[下载中文配音 MP4](docs/h3-studio-intro.mp4) · [制作工具 motion-use](https://github.com/leeguooooo/motion-use)
+工作台默认跟随浏览器语言，可在入口、设置或联机说明中切换中英文。
+
+44.5 秒的介绍片使用「产品短片」模板，配有中文旁白和中文字幕。讲解片使用工作台截图、橙色标注和 FFmpeg 生成的渐变示例镜头。[下载中文配音 MP4](docs/h3-studio-intro.mp4) · [英语配音与字幕版](docs/h3-studio-intro-en.mp4) · [英文版制作记录](examples/intro-en/README.md) · [制作工具 motion-use](https://github.com/leeguooooo/motion-use)
 
 [重建 Nakama 的 49 秒跨仓编组演示（含五幕工程、定稿旁白和逐句字幕）](examples/nakama-project-context/README.md)
 

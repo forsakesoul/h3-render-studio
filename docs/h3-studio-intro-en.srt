@@ -1,0 +1,31 @@
+1
+00:00:01,750 --> 00:00:06,070
+A finished H3 shot is the starting point for a short film.
+
+2
+00:00:06,750 --> 00:00:10,806
+In Studio, choose a finished shot from your render history.
+
+3
+00:00:11,750 --> 00:00:15,494
+Open the template library and select Product Promo.
+
+4
+00:00:16,750 --> 00:00:20,614
+Apply the template to add an opening and a closing card.
+
+5
+00:00:21,750 --> 00:00:26,622
+In the panel on the right, set the title and write a caption for your shot.
+
+6
+00:00:27,750 --> 00:00:33,414
+Choose Generate. Your Mac renders the film and opens the finished preview.
+
+7
+00:00:33,917 --> 00:00:37,949
+Open Export to download the same film you just previewed.
+
+8
+00:00:38,917 --> 00:00:43,117
+Choose Download MP4 to save the finished film on your Mac.

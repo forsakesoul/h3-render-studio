@@ -33,7 +33,7 @@ plist="$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 if [[ -e "$destination" ]]; then
     existing=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$destination/Contents/Info.plist")
-    [[ "$existing" == com.forsakesoul.h3studio.launcher ]] || { print -u2 '同名应用已存在，请检查安装位置。'; exit 1; }
+    [[ "$existing" == com.forsakesoul.h3studio.launcher ]] || { print -u2 '同名应用已存在，请检查安装位置。 / An app with the same name already exists. Check the install location.'; exit 1; }
     mv "$destination" "$stage/previous.app"
 fi
 if ! mv "$app" "$destination"; then
@@ -41,4 +41,4 @@ if ! mv "$app" "$destination"; then
     exit 1
 fi
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$destination"
-print '已安装，现在可以在网页点击「启动本机工作台」。'
+print '已安装，现在可以在网页点击「启动本机工作台」。 / Installed. Choose Launch local studio on the start page.'

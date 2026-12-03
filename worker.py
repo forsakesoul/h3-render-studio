@@ -70,4 +70,4 @@ def render_waiting(queue_id, scope):
                 raise
             deadline = time.monotonic()+120
         time.sleep(8)
-    print('队列空闲，已停止监听。若这是专用 GPU，请在 Colab 中释放运行时。')
+    print('队列空闲，已停止监听。若这是专用 GPU，请在 Colab 中释放运行时。 / Queue idle. Listener stopped. Release dedicated GPU runtimes in Colab.')
