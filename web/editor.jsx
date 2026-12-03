@@ -328,7 +328,7 @@ export default function Editor(props) {
 
   function screen() {
     if (!job) return <div className="empty">{emptyText}</div>;
-    if (readOnly) return <div className="empty">{t('本机连接器版本较旧，请重新运行 打开工作台.command 更新后查看预览')}</div>;
+    if (readOnly) return <div className="empty">{t('本机连接器版本较旧，请从发布页更新启动器后查看预览。')}</div>;
     if (job.state !== 'done') return <div className="empty">{job.state === 'failed' ? t('执行失败 · ') + (t(job.reason) || '') : t('等待渲染')}</div>;
     const failed = mode === 'promo' ? promoMedia : shot;
     if (failed.error) return <div className="empty">{t(failed.error)}<button onClick={failed.retry}>{t('重试加载')}</button></div>;

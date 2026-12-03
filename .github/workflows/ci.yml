@@ -35,6 +35,17 @@ jobs:
         working-directory: web
         run: npm ci && npm run build
 
+      - name: smoke-test macOS connector bundle
+        run: |
+          package="$RUNNER_TEMP/H3-Studio-macOS.zip"
+          release/h3-studio/connector/build.sh HEAD "$package"
+          ditto -x -k "$package" "$RUNNER_TEMP/h3-app"
+          app="$RUNNER_TEMP/h3-app/H3 Studio Launcher.app"
+          codesign --verify --strict "$app"
+          runner="$app/Contents/Resources/runtime.zsh"
+          /bin/zsh "$runner" check
+          if /bin/zsh "$runner" launch invalid; then exit 1; fi
+
       - name: install FFmpeg
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
