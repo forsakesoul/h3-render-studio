@@ -11,7 +11,7 @@ export default function ConnectionGuide() {
     <p>{t('本机工作台把素材和镜头记录保存在这台 Mac。第一次安装请从下面开始；要用云端 GPU，再配置 Google 账号。')}</p>
     <details open><summary>{t('在 Mac 上安装工作台')}</summary>
       <ol>
-        <li>{t('下载公开仓库的源码，解压到长期使用的文件夹。下载无需登录。')}<div><GuideLink href="https://github.com/login">{t('登录 GitHub')}</GuideLink> · <GuideLink href={repo}>{t('打开仓库')}</GuideLink> · <GuideLink href={repo + '/archive/refs/heads/main.zip'}>{t('下载工作台 ZIP')}</GuideLink></div></li>
+        <li>{t('在最新版发布页的 Assets 中下载 Source code (zip)，解压到长期使用的文件夹。下载无需登录。')}<div><GuideLink href="https://github.com/login">{t('登录 GitHub')}</GuideLink> · <GuideLink href={repo}>{t('打开仓库')}</GuideLink> · <GuideLink href={repo + '/releases/latest'}>{t('打开最新版发布页')}</GuideLink></div></li>
         <li>{t('安装 Node.js 22 或更新版本，安装包包含 npm 和 npx。连接器使用')}<code>/usr/bin/python3</code>{t('；如果这台 Mac 缺少开发工具，在终端运行')}<code>xcode-select --install</code>{t('。再运行')}<code>/usr/bin/python3 -m pip install --user Pillow</code>{t('。')}
           <div><GuideLink href="https://nodejs.org/en/download">{t('下载 Node.js')}</GuideLink> · <GuideLink href="https://developer.apple.com/xcode/resources/">{t('Apple 开发工具')}</GuideLink> · <GuideLink href="https://pillow.readthedocs.io/en/stable/installation/basic-installation.html">{t('Pillow 安装说明')}</GuideLink></div></li>
         <li>{t('本机合成 MP4 还需要 ffmpeg 和 ffprobe。已有 Homebrew 可运行')}<code>brew install ffmpeg</code>{t('。首次合成会联网下载 HyperFrames 渲染浏览器。')}<div><GuideLink href="https://brew.sh/">{t('安装 Homebrew')}</GuideLink> · <GuideLink href="https://ffmpeg.org/download.html">{t('下载 FFmpeg')}</GuideLink></div></li>
