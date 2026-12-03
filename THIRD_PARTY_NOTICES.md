@@ -52,3 +52,7 @@ OpenAI 使用条款的「内容所有权」说明，在法律允许的范围内�
 | ComfyUI | 在 Colab 中运行 H3 工作流 | 不适用（由 Colab 笔记本安装） | https://github.com/Comfy-Org/ComfyUI | GPL-3.0（GitHub 仓库许可证，已核实） | 否 | 否 |
 | MiniMax H3 模型与权重 | 镜头生成模型，由用户 Drive 中的权重使用 | 不适用 | Hugging Face `MiniMaxAI/MiniMax-H3` | 以模型发布方条款为准（https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE，本次未核实条款内容） | 否 | 否 |
 | 个人 fork 的准备笔记本与 colab-h3 运行器 | 仅在使用说明中作为链接引用，不随仓库分发 | 见使用说明中的固定链接 | GitHub Gist 与 awesome-skills：https://gist.github.com/forsakesoul/5b6d38a8fd1d281e547c6d1976ce23ac（个人 fork 准备笔记本）；https://gist.github.com/lencx/46cc7be77b89ea1d4667b18938b432e3（上游原文）；https://github.com/forsakesoul/awesome-skills（colab-h3 固定版本运行器） | 未核实 | 否 | 否 |
+
+## Nakama 跨仓编组演示素材
+
+示例的五段中文 WAV 是使用 Microsoft Azure AI Speech 合成的定稿旁白，音色为 zh-CN-YunxiNeural。Azure 服务的使用适用微软的服务条款。示例中的终端编组图取自 Nakama 项目的中文使用演示，随附的是单张示意帧。字体由渲染机器提供。[Nakama 中文使用演示](https://github.com/forsakesoul/herdr-nakama/blob/f731d6f5e2e08097c24a9e3241b641e833aa0414/docs/media/nakama-usage-zh.mp4) · [Azure AI Speech](https://azure.microsoft.com/products/ai-services/ai-speech)
