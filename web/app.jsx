@@ -2,7 +2,7 @@ import {language, subscribeLanguage, t} from './i18n';
 import React, {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import {createRoot} from 'react-dom/client';
 import {disconnect, paired, pairLaunch, request} from './connector';
-import ConnectionGuide from './guide';
+import ConnectionGuide, {connectorDownload} from './guide';
 import {LanguagePicker} from './language';
 import Studio from './studio';
 import {emptyShot} from './ShotEditor';
@@ -42,7 +42,7 @@ function Gate({onPreview, onConnected, stopped}) {
       return;
     }
     if (!local && location.origin !== 'https://h3-render-studio.vercel.app') {
-      setNotice("请从 https://h3-render-studio.vercel.app 启动，或双击「打开工作台.command」。");
+      setNotice("请从 https://h3-render-studio.vercel.app 启动，或双击 H3 Studio Launcher。");
       return;
     }
     const controller = new AbortController();
@@ -70,7 +70,7 @@ function Gate({onPreview, onConnected, stopped}) {
         }
         if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, 750));
       }
-      if (controller.signal.aborted) throw Error("连接超时。请重新安装本版浏览器启动器，退出旧连接器后重试，并允许本地网络访问。");
+      if (controller.signal.aborted) throw Error("连接超时。请双击启动器完成组件检查，再回到此页重试，并允许本地网络访问。");
       const data = await request('github', 'list', {}, controller.signal);
       if (!controller.signal.aborted) onConnected(data);
     } catch (error) {
@@ -88,6 +88,7 @@ function Gate({onPreview, onConnected, stopped}) {
     <h1>{t('私人影像工作台')}</h1><p>{t('连接这台 Mac，打开你的镜头和渲染记录。')}</p>
     <button className="primary" onClick={launch} disabled={waiting}>{waiting ? t('等待本机连接…') : t('启动本机工作台')}</button>
     {(notice || stopped) && <p role="status">{t(notice) || t('本机服务已关闭。')}</p>}
+    <a href={connectorDownload}>{t('下载 macOS 连接器')}</a>
     <button disabled={waiting} onClick={onPreview}>{t('预览空白工作台')}</button>
     <a href="#guide" target="_blank" rel="noreferrer">{t('联机说明')}</a>
   </section>;
@@ -189,7 +190,7 @@ function App() {
         </div>
       </nav>
       <main className="main">
-        {outdated && <div className="outdated" role="alert">{t('本机连接器版本较旧：请重新运行 打开工作台.command 更新')}</div>}
+        {outdated && <div className="outdated" role="alert">{t('本机连接器版本较旧，请关闭旧服务并从发布页更新启动器。')}</div>}
         <Studio key={scope + mode} scope={scope} online={mode === 'online'} initial={initial} readOnly={outdated}
           changeScope={changeScope} show={show} view={view} setView={setView} actions={actions}
           shot={drafts[scope]} update={patch => setDrafts(old => ({...old, [scope]: {...old[scope], ...patch}}))}/>

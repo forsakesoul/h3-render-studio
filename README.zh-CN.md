@@ -51,6 +51,14 @@ flowchart LR
 
 ## 快速开始
 
+1. [下载 macOS 连接器](https://github.com/forsakesoul/h3-render-studio/releases/latest/download/H3-Studio-macOS.zip)，解压后把 **H3 Studio Launcher** 拖入「应用程序」，双击打开。
+2. 启动器检查 Python 与 Pillow、Node.js 与 npx、FFmpeg 与 ffprobe。发现缺失或不兼容时，点「安装所需组件」，等待它将组件装到当前用户目录。
+3. 选择「创建样例镜头」，在网页上点「启动本机工作台」，允许打开启动器并访问本地网络。切换到「工作中」，在「模板库 → 套用产品短片」选中样例，套用模板后输入标题，点「生成 MP4 → 导出 → 下载 MP4」。
+
+平时可直接选「打开工作台」。首次本机合成需要联网下载渲染浏览器。
+
+### 从源码运行
+
 本机工作台运行在 macOS 上。请在[最新版发布页](https://github.com/forsakesoul/h3-render-studio/releases/latest)的 **Assets** 中下载 **Source code (zip)**。
 
 - Python 3 与 [Pillow](https://github.com/python-pillow/Pillow)。连接器用 `/usr/bin/python3` 启动，所以 Pillow 须能被该解释器导入。验证：`/usr/bin/python3 -c 'import PIL'`，无输出即成功；缺失时运行 `/usr/bin/python3 -m pip install --user Pillow`。启动脚本会做同样的检查，缺失时会打印这条命令并退出。

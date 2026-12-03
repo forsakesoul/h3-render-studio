@@ -88,3 +88,9 @@ Fixtures are local bare repositories plus `tests/fake-gh` (a state-file gh stand
 - finalize: wrong approved commit (same tree), invalid manifest, runner drift, drift between snapshots, extra ref, public archive → abort **and no flip marker**
 - record: explicit inputs accepted; wrong commit/staged id/run id and missing input rejected
 - env: inherited `GIT_CONFIG_COUNT` stripped, credential helpers gone, `.curlrc` ignored
+
+## macOS connector download
+
+On macOS, run `release/h3-studio/connector/build.sh <release-tag> <new-output-path>` with Node.js and npm available. The runtime and web client come from the supplied Git revision. The app wrapper and dependency checks come from the packaging checkout. CI builds an ad-hoc-signed copy for testing. For distribution, set `SIGN_IDENTITY` to a Developer ID Application identity and `NOTARY_PROFILE` to an authorized notarytool Keychain profile. The script signs, submits, staples and assesses the app before producing the ZIP.
+
+Attach the verified file to its matching release as `H3-Studio-macOS.zip`. The web download button uses that asset name on the latest release. Confirm the public download matches the built ZIP before publishing a new release as latest.

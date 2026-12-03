@@ -49,6 +49,14 @@ flowchart LR
 
 ## Quick start
 
+1. [Download the macOS connector](https://github.com/forsakesoul/h3-render-studio/releases/latest/download/H3-Studio-macOS.zip), unzip it, drag **H3 Studio Launcher** into Applications and double-click it.
+2. The launcher checks Python and Pillow, Node.js and npx, and FFmpeg and ffprobe. If a component is missing or incompatible, choose **Install requirements**. The private runtime is installed under your user account. Keep the launcher open until setup finishes.
+3. Choose **Create sample shot**, then **Launch local studio** in the browser. Allow the launcher to open and allow local network access. Switch to **Work**, select **Template library → Apply Product Promo**, pick the sample and apply the template. Enter a title, click **Generate MP4**, then **Export → Download MP4**.
+
+For everyday use, choose **Open studio**. The first local render needs internet access to download the rendering browser.
+
+### Running from source
+
 The local workbench runs on macOS. Download **Source code (zip)** under **Assets** on the [latest release page](https://github.com/forsakesoul/h3-render-studio/releases/latest).
 
 - Python 3 with [Pillow](https://github.com/python-pillow/Pillow). The connector starts with `/usr/bin/python3`, so Pillow must be importable by that same interpreter. To verify, run `/usr/bin/python3 -c 'import PIL'`; no output means success. If it fails, run `/usr/bin/python3 -m pip install --user Pillow`. The launcher runs the same check and prints this command before exiting if Pillow is missing.
