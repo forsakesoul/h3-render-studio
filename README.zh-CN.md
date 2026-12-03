@@ -12,7 +12,7 @@
 
 ## 介绍视频
 
-[![观看 H3 Studio 介绍片](docs/h3-studio-intro.png)](docs/h3-studio-intro.mp4)
+https://github.com/user-attachments/assets/949115cc-377c-4f86-90b7-eb192a75164b
 
 工作台默认跟随浏览器语言，可在入口、设置或联机说明中切换中英文。
 

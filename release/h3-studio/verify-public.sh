@@ -106,7 +106,7 @@ echo "Manual (private/incognito window):"
 echo "  1. $BASE renders the English README and the intro cover image"
 echo "  2. click the English cover: the video plays with English narration and captions"
 echo "  3. follow English MP4 and English subtitles; verify both downloads"
-echo "  4. switch to 简体中文: the intro cover plays the 44.5 s Mandarin film"
+echo "  4. switch to 简体中文: the inline player plays the 44.5 s Mandarin film with audio"
 
 [ "$fail" = 0 ] || { echo; echo "SOME CHECKS FAILED"; exit 1; }
 echo
