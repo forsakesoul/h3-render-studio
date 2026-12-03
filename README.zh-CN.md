@@ -33,6 +33,10 @@
 
 ## 工作原理
 
+**素材会传到哪里？** Vercel 提供工作台网页。保存 PNG 参考帧时，图片写入你的 Mac。预览视频时，浏览器从本机连接器 `127.0.0.1:18766` 读取视频。读取视频信息和导出 MP4 也在本机完成。这些操作都不会把图片或视频上传到 Vercel。
+
+点击**「提交到 Drive」**后，本机连接器才会把该任务的 PNG 参考帧、提示词和工作流直接上传到你配置的 Google Drive 队列，供 Colab 渲染。提交的输入包不含 MP4。
+
 ```mermaid
 flowchart LR
   B["浏览器工作台<br/>（静态页面）"] -- "配对令牌" --> C["本机连接器<br/>agent.py · 127.0.0.1:18766"]
@@ -43,7 +47,7 @@ flowchart LR
 
 - 浏览器工作台是静态页面，由 `web/` 下的 [React](https://github.com/react/react) 代码经 [esbuild](https://github.com/evanw/esbuild) 构建。
 - 本机连接器 `agent.py` 监听 `127.0.0.1:18766`，负责读写本机工作区、调用本机合成，并代理与 Google Drive 的同步。
-- 远程渲染在用户自己的 Colab GPU 笔记本中进行：笔记本运行 [ComfyUI](https://github.com/Comfy-Org/ComfyUI)，任务和结果经 Drive 队列同步，素材不经 Vercel 中转。
+- 远程渲染在用户自己的 Colab GPU 笔记本中进行：笔记本运行 [ComfyUI](https://github.com/Comfy-Org/ComfyUI)，任务和结果经 Drive 队列同步。
 
 ## 快速开始
 

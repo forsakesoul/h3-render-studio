@@ -31,6 +31,10 @@ Follow one shot from the render log to a finished MP4, with English narration an
 
 ## How it works
 
+**Where your media goes.** Vercel serves the workbench page. Saving a PNG reference frame writes it to your Mac. To preview a video, your browser reads it from the local connector at `127.0.0.1:18766`. Video inspection and MP4 export also run on your Mac. None of these actions uploads your images or videos to Vercel.
+
+Choosing **Submit to Drive** sends the job’s PNG reference frames, prompt and workflow directly from your Mac to your configured Google Drive queue for Colab rendering. The input package contains no MP4.
+
 ```mermaid
 flowchart LR
   B["Browser workbench<br/>(static page)"] -- "pairing token" --> C["Local connector<br/>agent.py · 127.0.0.1:18766"]
@@ -41,7 +45,7 @@ flowchart LR
 
 - The browser workbench is a static page. Its [React](https://github.com/react/react) code in `web/` is bundled with [esbuild](https://github.com/evanw/esbuild).
 - The local connector `agent.py` listens on `127.0.0.1:18766`. It reads and writes local workspaces, runs local composition, and proxies Google Drive sync.
-- Remote rendering runs on your own Colab GPU notebook. The notebook runs [ComfyUI](https://github.com/Comfy-Org/ComfyUI), and tasks and results sync through a Drive queue. Assets do not pass through a Vercel relay.
+- Remote rendering runs on your own Colab GPU notebook. The notebook runs [ComfyUI](https://github.com/Comfy-Org/ComfyUI), and tasks and results sync through a Drive queue.
 
 ## Quick start
 
