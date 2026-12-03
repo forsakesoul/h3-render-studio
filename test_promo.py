@@ -13,7 +13,6 @@ import tempfile
 import threading
 import time
 import unittest
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
@@ -395,7 +394,7 @@ class PromoHTTP(unittest.TestCase):
     def setUp(self):
         self.origin = 'http://localhost:5173'
         self.pair = 'p'*43
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), agent.Handler)
+        self.server = agent.ConnectorServer(('127.0.0.1', 0), agent.Handler)
         self.server.origin = self.origin
         self.server.pair = self.pair
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -552,7 +551,7 @@ class PromoSafety(unittest.TestCase):
         (folder/'job.json').write_text(json.dumps(meta))
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=672x448:rate=24',
                         '-t', '1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(folder/'01-shot.mp4')], check=True)
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), agent.Handler)
+        self.server = agent.ConnectorServer(('127.0.0.1', 0), agent.Handler)
         self.server.origin = 'http://localhost:5173'; self.server.pair = 'p'*43
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)

@@ -12,7 +12,6 @@ import time
 import unittest
 import uuid
 import zipfile
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
@@ -102,7 +101,7 @@ class StudioV2(unittest.TestCase):
         b=io.BytesIO();Image.new('RGB',(3,2)).save(b,'PNG')
         self.data=dict(first=base64.b64encode(b.getvalue()).decode(),last=None,prompt='p',size='672x448',seed=1)
         self.origin='http://localhost:5173'
-        self.server=ThreadingHTTPServer(('127.0.0.1',0),agent.Handler)
+        self.server=agent.ConnectorServer(('127.0.0.1',0),agent.Handler)
         self.server.origin=self.origin;self.server.pair='p'*43
         threading.Thread(target=self.server.serve_forever,daemon=True).start()
         self.addCleanup(self.server.server_close);self.addCleanup(self.server.shutdown)
@@ -145,6 +144,47 @@ class StudioV2(unittest.TestCase):
         with patch('agent.time.time',return_value=time.time()+agent.LAUNCH_TTL+5):
             self.assertEqual(exchange()[0], 403)
 
+    def test_shutdown_requires_pairing_and_waits_for_idle(self):
+        stop = {'action':'shutdown'}
+        self.assertEqual(self.call(stop, auth='Bearer invalid')[0], 403)
+        self.assertEqual(self.call(stop, origin='https://example.org')[0], 403)
+        payload = json.dumps({'scope':'github','action':'list'}).encode()
+        partial = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+        self.addCleanup(partial.close)
+        partial.putrequest('POST','/api')
+        partial.putheader('Content-Length',str(len(payload)))
+        partial.putheader('Origin',self.origin)
+        partial.putheader('Authorization','Bearer '+self.server.pair)
+        partial.endheaders(payload[:1])
+        deadline = time.monotonic()+5
+        while not self.server.active_requests and time.monotonic()<deadline:
+            time.sleep(.01)
+        self.assertEqual(self.call(stop)[0], 409)
+        partial.send(payload[1:])
+        response = partial.getresponse()
+        self.assertEqual(response.status, 200)
+        response.read()
+        partial.close()
+        entered, resume = threading.Event(), threading.Event()
+        def busy(data):
+            entered.set()
+            resume.wait(5)
+            return {}
+        with patch.object(agent,'dispatch',side_effect=busy):
+            worker = threading.Thread(target=self.call, args=({'action':'save'},))
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertEqual(self.call(stop)[0], 409)
+            finally:
+                resume.set()
+                worker.join(5)
+        self.assertEqual(self.call(stop)[0], 200)
+        with self.assertRaises(ConnectionRefusedError):
+            self.call({'action':'list'})
+        with agent.ConnectorServer(self.server.server_address, agent.Handler):
+            pass
+
     def done_job(self,scope='github'):
         m=agent.create(scope,self.data);folder=agent.local_root(scope)/m['id']
         meta=json.loads((folder/'job.json').read_text());meta['state']='done';agent.save(meta,folder)
@@ -173,7 +213,7 @@ class StudioV2(unittest.TestCase):
         (folder/('product-promo-'+'d'*32)).write_bytes(b'file, not a folder')
         (folder/('product-promo-'+'e'*32)).mkdir()
         row=agent.dispatch(dict(scope='github',action='list'))
-        self.assertEqual(row['features'],['compose','media','probe'])
+        self.assertEqual(row['features'],['compose','media','probe','shutdown'])
         promos=row['jobs'][0]['promos']
         self.assertEqual([p['id'] for p in promos],[legacy,good])
         self.assertTrue(promos[0]['legacy'])

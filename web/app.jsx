@@ -35,7 +35,7 @@ function Dialog({info, close}) {
   </dialog>;
 }
 
-function Gate({onPreview, onHelp, onConnected}) {
+function Gate({onPreview, onHelp, onConnected, stopped}) {
   const [waiting, setWaiting] = useState(false);
   const [notice, setNotice] = useState('');
   const pending = useRef(null);
@@ -43,11 +43,12 @@ function Gate({onPreview, onHelp, onConnected}) {
 
   async function launch() {
     if (pending.current) return;
-    if (location.origin === 'http://127.0.0.1:18766') {
+    const local = location.origin === 'http://127.0.0.1:18766';
+    if (local && !stopped) {
       location.assign('/open');
       return;
     }
-    if (location.origin !== 'https://h3-render-studio.vercel.app') {
+    if (!local && location.origin !== 'https://h3-render-studio.vercel.app') {
       setNotice('请从 https://h3-render-studio.vercel.app 启动，或双击「打开工作台.command」。');
       return;
     }
@@ -61,11 +62,20 @@ function Gate({onPreview, onHelp, onConnected}) {
       location.href = 'h3studio://launch/' + nonce;
       while (!controller.signal.aborted) {
         try {
-          await pairLaunch(nonce, controller.signal);
-          break;
+          if (local) {
+            const response = await fetch('/', {signal:controller.signal, cache:'no-store'});
+            if (response.ok) {
+              location.replace('/open');
+              return;
+            }
+          } else {
+            await pairLaunch(nonce, controller.signal);
+            break;
+          }
         } catch {
-          if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, 750));
+          // The connector may still be starting.
         }
+        if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, 750));
       }
       if (controller.signal.aborted) throw Error('连接超时。请重新安装本版浏览器启动器，退出旧连接器后重试，并允许本地网络访问。');
       const data = await request('github', 'list', {}, controller.signal);
@@ -83,7 +93,7 @@ function Gate({onPreview, onHelp, onConnected}) {
     <div className="slate" aria-hidden="true"><div className="clapper"/><b>H3</b><span>24 FPS</span></div>
     <h1>私人影像工作台</h1><p>连接这台 Mac，打开你的镜头和渲染记录。</p>
     <button className="primary" onClick={launch} disabled={waiting}>{waiting ? '等待本机连接…' : '启动本机工作台'}</button>
-    {notice && <p role="status">{notice}</p>}
+    {(notice || stopped) && <p role="status">{notice || '本机服务已关闭。'}</p>}
     <button disabled={waiting} onClick={onPreview}>预览空白工作台</button>
     <button onClick={onHelp}>联机说明</button>
   </section>;
@@ -98,12 +108,15 @@ function App() {
   const [features, setFeatures] = useState(null);
   const [drafts, setDrafts] = useState({github: emptyShot, work: emptyShot});
   const [dialog, show] = useState(null);
+  const [stopped, setStopped] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef(null);
   const actions = useRef({});
   const outdated = mode === 'online' && features !== null && !REQUIRED.every(f => features.includes(f));
 
   function connected(data) {
+    setStopped(false);
     setInitial(data);
     setFeatures(data.features || []);
     setMode('online');
@@ -135,9 +148,29 @@ function App() {
     actions.current[name]?.();
   }
 
+  async function stopService() {
+    setMenu(false);
+    if (!features?.includes('shutdown')) {
+      show({title:'请更新本机连接器', text:'当前运行的版本不支持从网页关闭。请先退出旧进程，再启动新版连接器。'});
+      return;
+    }
+    if (!window.confirm('关闭这台 Mac 的 H3 服务？所有已连接的标签页都会断开，已提交的 Colab 任务会继续运行。')) return;
+    setStopping(true);
+    try {
+      await request(scope, 'shutdown');
+      disconnect();
+      setStopped(true);
+      setMode('gate');
+    } catch (error) {
+      show({title:'关闭本机服务失败', text:error.message});
+    } finally {
+      setStopping(false);
+    }
+  }
+
   if (mode === 'gate') {
     return <>
-      <Gate onConnected={connected} onPreview={() => setMode('preview')} onHelp={() => show(help)}/>
+      <Gate stopped={stopped} onConnected={connected} onPreview={() => setMode('preview')} onHelp={() => show(help)}/>
       {dialog && <Dialog info={dialog} close={() => show(null)}/>}
     </>;
   }
@@ -155,6 +188,7 @@ function App() {
           {menu && <div className="settings" role="menu">
             <button role="menuitem" disabled={!actions.current.connect} onClick={() => settingsAction('connect')}>连接 Colab<small>仅工作外</small></button>
             <button role="menuitem" disabled={!actions.current.sync} onClick={() => settingsAction('sync')}>同步结果</button>
+            {mode === 'online' && <button role="menuitem" disabled={stopping} onClick={stopService}>关闭本机服务</button>}
             <button role="menuitem" onClick={() => {disconnect(); location.reload();}}>返回入口</button>
           </div>}
         </div>
