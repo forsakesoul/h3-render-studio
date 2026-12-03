@@ -67,11 +67,11 @@ check "raw demo.py"            200 "$(http "$RAW/demo.py")"
 echo "== intro video download (anonymous, follows redirects)"
 if curl_anon -sfL --retry 3 --retry-delay 2 --max-time 120 -o "$TMP/intro.mp4" \
      "$BASE/raw/main/docs/h3-studio-intro.mp4"; then
-  check "intro mp4 size (bytes)" 3693883 "$(wc -c < "$TMP/intro.mp4" | tr -d ' ')"
+  check "intro mp4 size (bytes)" 4163528 "$(wc -c < "$TMP/intro.mp4" | tr -d ' ')"
   if command -v ffprobe >/dev/null; then
     STREAMS=$(ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$TMP/intro.mp4" 2>/dev/null \
-      | sort | uniq -c | tr -s ' ') || STREAMS="unreadable"
-    check "intro mp4 streams" " 1 video" "$STREAMS"
+      | LC_ALL=C sort | paste -sd, -) || STREAMS="unreadable"
+    check "intro mp4 streams" "audio,video" "$STREAMS"
   fi
 else
   fail_msg "intro mp4 not downloadable"
@@ -100,8 +100,8 @@ fi
 echo
 echo "Manual (private/incognito window):"
 echo "  1. $BASE renders the English README and the intro cover image"
-echo "  2. click the cover: the MP4 plays, 44.5 s, no audio"
-echo "  3. 'Download the silent MP4' saves a 3.6 MB file"
+echo "  2. click the cover: the MP4 plays, 44.5 s, with audible Mandarin narration"
+echo "  3. 'Download the narrated MP4' saves the narrated film"
 echo "  4. switch to 简体中文 and repeat"
 
 [ "$fail" = 0 ] || { echo; echo "SOME CHECKS FAILED"; exit 1; }

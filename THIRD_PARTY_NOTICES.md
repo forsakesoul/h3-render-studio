@@ -6,6 +6,7 @@
 
 | 项目 | 用途 | 版本或 commit | 来源 | 许可证 | 是否随仓库分发 | 是否随导出工程分发 |
 | --- | --- | --- | --- | --- | --- | --- |
+| lencx 笔记本中的 `VIDEO_TEMPLATE` | H3 镜头的 ComfyUI 工作流，以 `template.json` 随项目提供 | 修订 `2558e87` | [lencx 原始 Gist](https://gist.github.com/lencx/46cc7be77b89ea1d4667b18938b432e3/2558e87a65345ca128f2de5f83656e385b1c975f) | 作者明确同意在 H3 Render Studio 的 Apache-2.0 发布中包含此工作流。[作者回复](https://gist.github.com/lencx/46cc7be77b89ea1d4667b18938b432e3?permalink_comment_id=6503772#gistcomment-6503772) | 是 | 否 |
 | OpenMotion `template-library/product-promo` | 产品短片模板结构的改编来源 | commit `8a739a791350d5c050796758c1bb61e3b31aef4a` | https://github.com/nexu-io/openmotion | Apache-2.0（上游仓库 LICENSE） | 是，以改编版存放于 `templates/product-promo/` | 是，改编版与 `LICENSE`、`NOTICE.md` 一并导出 |
 | HeyGen HyperFrames `registry/examples/product-promo` | 同上，改编的直接来源 | commit `3baf81f9a92615507f76fe8de33e489034ee77ec` | https://github.com/heygen-com/hyperframes | Apache-2.0（上游仓库 LICENSE） | 是，以改编版存放于 `templates/product-promo/` | 是 |
 
@@ -23,13 +24,13 @@ HeyGen HyperFrames 的该 commit 没有此示例的 NOTICE 文件；OpenMotion �
 
 | 项目 | 用途 | 版本或 commit | 来源 | 许可证 | 是否随仓库分发 | 是否随导出工程分发 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 介绍视频 `docs/h3-studio-intro.mp4` 与封面 `docs/h3-studio-intro.png` | README 中的无声介绍片，由 motion-use 制作的讲解片经本工具「产品短片」模板包装 | 讲解片由 motion-use 0.28.0 渲染 | 本项目制作 | 画面与自制内容随本仓库 Apache-2.0 | 是 | 否 |
+| 介绍视频 `docs/h3-studio-intro.mp4` 与封面 `docs/h3-studio-intro.png` | README 中的中文配音介绍片，由 motion-use 制作的讲解片经本工具「产品短片」模板包装 | 讲解片由 motion-use 0.28.0 渲染 | 本项目制作 | 自制画面随本仓库 Apache-2.0；合成旁白见下文 | 是 | 否 |
 | 界面截图 `docs/screenshots/*.png` | README 与介绍片中的真实界面截图，取自临时 HOME 下的测试数据 | 1600×1000 | 本项目自有界面 | 随本仓库 Apache-2.0 | 是 | 否 |
 | 演示镜头（介绍片内的渐变画面） | 讲解片中的示例镜头 | 4 秒，由 ffmpeg `gradients` 滤镜生成 | 本项目生成，无外部素材 | 随本仓库 Apache-2.0 | 是（仅以成片形式包含） | 否 |
 | Noto Sans SC（中文字形） | 介绍片中的字幕与标题，由 motion-use 内置子集烧录进画面 | motion-use 0.28.0 随包字体 | 上游 Noto Sans SC 字体（来源以随包许可文件为准） | SIL Open Font License 1.1（随包 `OFL-NotoSansSC.txt`） | 否（仅字形以成片形式包含，不分发字体文件） | 否 |
 | README 配图 `docs/images/hero-banner.webp` | README 顶部插图（图注为 "Illustration"，非界面截图） | image-use 0.35.0；后端 web（用户本人的 ChatGPT 订阅）；原图 1672×941，已转为 WebP | 本项目生成；工具 https://github.com/leeguooooo/image-use | 由第三方服务生成，其使用与再分发条件以 OpenAI 服务条款为准；本项目不对其另行授予 Apache-2.0 许可 | 是 | 否 |
 
-包装层（「产品短片」模板）的标题字体为本机系统字体 PingFang SC，缺失时回退到 sans-serif；成片以栅格像素输出。介绍片保留画面和字幕，公开版本没有音轨。motion-use 0.28.0 仅用于制作，按 MIT 许可证发布。[motion-use](https://github.com/leeguooooo/motion-use)
+包装层（「产品短片」模板）的标题字体为本机系统字体 PingFang SC，缺失时回退到 sans-serif；成片以栅格像素输出。中文旁白由 Microsoft Azure Speech 使用 zh-CN-YunxiNeural 合成，使用与再分发适用 Microsoft Azure 服务条款，本项目不对该旁白另行授予 Apache-2.0 许可。motion-use 0.28.0 仅用于制作，按 MIT 许可证发布。[motion-use](https://github.com/leeguooooo/motion-use)
 
 OpenAI 使用条款的「内容所有权」说明，在法律允许的范围内，输出归用户所有。[OpenAI 使用条款](https://openai.com/zh-Hans-CN/policies/row-terms-of-use/)
 
