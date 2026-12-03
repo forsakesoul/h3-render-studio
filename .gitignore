@@ -110,3 +110,4 @@
 !release/h3-studio/connector/build.sh
 !release/h3-studio/connector/launcher.applescript
 !release/h3-studio/connector/runtime.zsh
+!web/referenceFrame.js

@@ -28,7 +28,7 @@ export default function ConnectionGuide() {
         <li>{t('回到已连接的工作台，选择「工作中」，打开「模板库 → 套用产品短片」，选择「本地样例 · Local demo」，点击「套用模板」。')}</li>
         <li>{t('输入片头标题，可选填字幕。点击「生成 MP4」，等成片出现在预览里，再点「导出 → 下载 MP4」。')}</li>
       </ol>
-      <p>{t('使用自己的图片：按下方说明配置 Drive 和 Colab，在「工作外」新建镜头，选择 PNG 首帧、填写运动提示词并保存。提交到 Drive，在 Colab 渲染并同步结果后，留在「工作外」，用同一模板导出这个镜头。')}</p>
+      <p>{t('使用自己的图片：按下方说明配置 Drive 和 Colab，在「工作外」新建镜头，选择参考图片作为首帧、填写运动提示词并保存。提交到 Drive，在 Colab 渲染并同步结果后，留在「工作外」，用同一模板导出这个镜头。')}</p>
     </details>
     <details><summary>{t('Google Drive 与 Colab · 云端渲染')}</summary>
       <ol>
