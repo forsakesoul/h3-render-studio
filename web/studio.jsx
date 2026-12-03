@@ -23,7 +23,7 @@ function addPromo(listing, jobId, item) {
     ? row : {...row, promos: [item, ...row.promos]})};
 }
 
-export default function Studio({scope, online, initial, readOnly, changeScope, show, shot, update, view, setView, actions}) {
+export default function Studio({scope, online, initial, readOnly, changeScope, show, shot, update, view, setView, actions, onNeedsConnection}) {
   const [listing, setListing] = useState(initial);
   const [message, notice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -187,6 +187,10 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
 
   function startNew() {
     if (lock.current) return;
+    if (!online) {
+      onNeedsConnection();
+      return;
+    }
     setDraftNew(true);
     setSel({jobId: '', promoId: '', block: 'shot'});
   }
@@ -234,7 +238,7 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
         : mode === 'html' && draft.title ? '✦ ' + draft.title + ' — ' : '') + job.prompt;
 
   if (view === 'library') {
-    return <Library scope={scope} jobs={jobs} readOnly={readOnly} busy={busy} onApply={applyTemplate} onNew={() => { setView('studio'); startNew(); }}
+    return <Library scope={scope} jobs={jobs} readOnly={readOnly} busy={busy} onApply={applyTemplate} onNew={() => { if (!online) { onNeedsConnection(); return; } setView('studio'); startNew(); }}
       onOpenPromo={(jobId, promoId) => {
         const row = jobs.find(j => j.id === jobId), item = row?.promos.find(p => p.id === promoId);
         if (row && item) pickPromo(row, item);
@@ -247,9 +251,11 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
       <div className="projtop"><b>{t('渲染记录')}</b><small>{jobs.length}</small></div>
       <div className="seg" role="group" aria-label={t('本机工作区')}>
         {['github', 'work'].map(key => <button key={key} disabled={busy} aria-pressed={key === scope}
+          title={key === 'github' ? t('工作外：保存后可提交到 Drive，用 Colab 云端渲染') : t('工作中：样例和素材只保存在本机')}
           onClick={() => changeScope(key)}>{key === 'github' ? t('工作外') : t('工作中')} <small>{key}</small></button>)}
       </div>
-      <button className="newbtn" disabled={readOnly || !online || busy} onClick={startNew}>{t('＋ 新建镜头')}</button>
+      <p className="seghint">{t('工作外：云端渲染 · 工作中：仅本机')}</p>
+      <button className="newbtn" disabled={readOnly || busy} onClick={startNew}>{t('＋ 新建镜头')}</button>
       <input className="search" placeholder={t('搜索镜头…')} value={query} onChange={e => setQuery(e.target.value)}/>
       <div className="plist">
         {shown.map(row => <div className={'pitem' + (row.id === sel.jobId && !draftNew ? ' sel' : '')} key={row.id}>
@@ -264,15 +270,19 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
           {personal && !readOnly && row.state === 'draft' && <button className="psub" disabled={busy}
             onClick={() => run(() => submit(row.id))}>{t('提交到 Drive')}</button>}
         </div>)}
-        {!shown.length && <div className="empty">{!online ? t('连接本机后查看当前工作区的任务。')
-          : listing ? t('这个工作区还没有渲染任务。') : t('正在读取本机记录…')}</div>}
+        {!shown.length && <div className="empty">{!online ? <>
+          <span>{t('只读预览：连接本机后可新建、保存和生成。')}</span>
+          <button onClick={onNeedsConnection}>{t('连接本机')}</button>
+        </> : listing ? t('这个工作区还没有渲染任务。') : t('正在读取本机记录…')}</div>}
       </div>
       <div className="ws-foot"><span>{filesLabel}</span><b>{online ? t('● 本机已连接') : t('离线预览')}</b></div>
     </aside>
     <Editor scope={scope} job={draftNew ? null : job} promo={draftNew ? null : promo} mode={draftNew ? 'none' : mode}
       draft={draft} onEdit={edit} block={sel.block} setBlock={setBlock} busy={busy} readOnly={readOnly}
       notice={message} clips={clips} inputRef={inputRef} title={title} canCompose={canCompose}
-      emptyText={draftNew ? t('选择首帧后在此预览') : t('选择一条镜头，或新建镜头')}
+      emptyText={draftNew ? t('选择首帧后在此预览')
+        : online ? t('选择一条镜头，或新建镜头')
+          : <><span>{t('只读预览：连接本机后可新建、保存和生成。')}</span><button onClick={onNeedsConnection}>{t('连接本机')}</button></>}
       form={draftNew ? <ShotEditor shot={shot} update={update} save={() => run(save)} busy={busy || readOnly}
         path={listing?.path || ('~/Code/' + scope + '/h3-renders/')} notice={notice} readOnly={readOnly}/> : null}
       onCompose={() => run(compose)} onApplyTemplate={() => applyTemplate(job.id)}

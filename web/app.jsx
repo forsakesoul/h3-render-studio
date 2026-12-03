@@ -28,14 +28,191 @@ function Dialog({info, close}) {
   </dialog>;
 }
 
-function Gate({onPreview, onConnected, stopped}) {
+const TIMEOUT_NOTICE = '没有连上本机连接器。第一次使用请先下载连接器；已安装请双击打开启动器后重试。';
+
+function Gate({onPreview, launch, waiting, notice, elapsed, cancel, stopped}) {
+  const local = location.origin === 'http://127.0.0.1:18766';
+  return <section className="gate panel">
+    <LanguagePicker/>
+    <div className="slate" aria-hidden="true"><div className="clapper"/><b>H3</b><span>24 FPS</span></div>
+    <h1>{t('私人影像工作台')}</h1>
+    <p className="lead">{t('把 H3 镜头套上模板，在本机合成可直接发布的短片。')}</p>
+    {(notice || stopped) && <p className="notice" role="status">{t(notice) || t('本机服务已关闭。')}</p>}
+    {waiting ? <div className="waiting">
+      <span className="spinner" aria-hidden="true"/>
+      <div>
+        <b>{t('正在打开本机连接器…')} <span className="secs">{elapsed}s</span></b>
+        <p>{t('请允许浏览器打开 H3 Studio Launcher，并允许访问本地网络。')}</p>
+        {elapsed >= 5 && <p className="waithelp">{t('没有反应？')} <a href={connectorDownload}>{t('下载连接器')}</a> · <a href="#guide" target="_blank" rel="noreferrer">{t('联机说明')}</a></p>}
+        <div className="waitacts">
+          <button onClick={onPreview}>{t('先预览界面')}</button>
+          <button onClick={cancel}>{t('取消')}</button>
+        </div>
+      </div>
+    </div> : <>
+      {!local && <>
+        <ol className="steps" aria-label={t('第一次使用')}>
+          <li><b>1</b><span>{t('下载并打开启动器')}</span></li>
+          <li><b>2</b><span>{t('按提示安装所需组件')}</span></li>
+          <li><b>3</b><span>{t('回到这里连接，新建第一个镜头')}</span></li>
+        </ol>
+        <a className="primary" href={connectorDownload}>{t('下载 macOS 连接器')}</a>
+        <small className="hint">{t('下载后：解压 → 把 H3 Studio Launcher 拖进「应用程序」→ 双击打开。')}</small>
+        <button className="secondary" onClick={launch}>{t('已安装连接器？启动本机工作台')}</button>
+      </>}
+      {local && <button className="primary" onClick={launch}>{t('启动本机工作台')}</button>}
+      <div className="gatelinks">
+        <button onClick={onPreview}>{t('预览界面（不连接）')}</button>
+        {local && <a href={connectorDownload}>{t('下载 macOS 连接器')}</a>}
+        <a href="#guide" target="_blank" rel="noreferrer">{t('联机说明')}</a>
+      </div>
+    </>}
+  </section>;
+}
+
+function ConnectPrompt({close, connect}) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  // close() restores focus to the triggering button; unmounting an open dialog does not.
+  function dismiss() { ref.current?.close(); }
+  function proceed() { ref.current?.close(); connect(); }
+  return <dialog ref={ref} className="dialog prompt" onClose={close} aria-labelledby="connect-title">
+    <h2 id="connect-title">{t('新建镜头需要连接本机')}</h2>
+    <p>{t('镜头会先保存在这台 Mac，连接后即可新建。')}</p>
+    <div className="actions">
+      <button onClick={dismiss}>{t('继续预览')}</button>
+      <button className="primary" onClick={proceed}>{t('连接本机')}</button>
+    </div>
+  </dialog>;
+}
+
+function App() {
+  const [mode, setMode] = useState('gate');
+  const [view, setView] = useState('studio');
+  const [scope, setScope] = useState('github');
+  const [initial, setInitial] = useState(null);
+  // Connector capabilities come from the first list and survive scope switches; the list itself does not.
+  const [features, setFeatures] = useState(null);
+  const [drafts, setDrafts] = useState({github: emptyShot, work: emptyShot});
+  const [dialog, show] = useState(null);
+  const [stopped, setStopped] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [needConnect, setNeedConnect] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [notice, setNotice] = useState('');
-  const pending = useRef(null);
-  useEffect(() => () => pending.current?.abort(), []);
+  const [elapsed, setElapsed] = useState(0);
+  const attempt = useRef(0);
+  const conn = useRef(null);
+  const launching = useRef(false);
+  const menuRef = useRef(null);
+  const actions = useRef({});
+  const outdated = mode === 'online' && features !== null && !REQUIRED.every(f => features.includes(f));
+
+  function preferredScope() {
+    try {
+      const saved = sessionStorage.getItem('h3-scope');
+      return saved === 'work' || saved === 'github' ? saved : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function rememberScope(key) {
+    try { sessionStorage.setItem('h3-scope', key); } catch {}
+  }
+
+  function beginAttempt() {
+    attempt.current += 1;
+    conn.current?.controller.abort();
+    const controller = new AbortController();
+    conn.current = {id: attempt.current, controller};
+    return conn.current;
+  }
+
+  function alive(id) {
+    return conn.current?.id === id && !conn.current.controller.signal.aborted;
+  }
+
+  function endAttempt(id) {
+    if (conn.current?.id !== id) return false;
+    conn.current = null;
+    return true;
+  }
+
+  // Scope and listing are chosen together, so a record is never shown or acted on under the other workspace.
+  function applyListing(id, scopeKey, data) {
+    if (!alive(id)) return;
+    setStopped(false);
+    setFeatures(data.features || []);
+    setScope(scopeKey);
+    setInitial(data);
+    setMode('online');
+  }
+
+  // A tab remembers the workspace the user picked. Without a preference, fall back to Work's first-run sample.
+  async function loadListing(id, signal) {
+    // A cancelled attempt stops silently; a timed-out one must reach the caller so the gate can explain it.
+    function ensure() {
+      if (conn.current?.id !== id) return false;
+      if (signal.aborted) throw Error(TIMEOUT_NOTICE);
+      return true;
+    }
+    const saved = preferredScope();
+    if (saved) {
+      const data = await request(saved, 'list', {}, signal);
+      if (!ensure()) return;
+      applyListing(id, saved, data);
+      return;
+    }
+    const personal = await request('github', 'list', {}, signal);
+    if (!ensure()) return;
+    if (!personal.jobs?.length) {
+      let work;
+      try {
+        work = await request('work', 'list', {}, signal);
+      } catch (error) {
+        if (conn.current?.id !== id) return;
+        if (signal.aborted) throw Error(TIMEOUT_NOTICE);
+        // Work is unreadable; keep the Personal listing the user can still use.
+      }
+      if (!ensure()) return;
+      if (work?.jobs?.length) {
+        applyListing(id, 'work', work);
+        return;
+      }
+    }
+    applyListing(id, 'github', personal);
+  }
+
+  useEffect(() => {
+    if (!paired()) return undefined;
+    const {id, controller} = beginAttempt();
+    loadListing(id, controller.signal).catch(error => {
+      if (conn.current?.id !== id) return;
+      disconnect();
+      show({title: "连接失败", text: error.message});
+    }).finally(() => {
+      endAttempt(id);
+    });
+    return () => {
+      if (conn.current?.id === id) {
+        conn.current.controller.abort();
+        conn.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => () => conn.current?.controller.abort(), []);
+
+  useEffect(() => {
+    if (!waiting) return undefined;
+    setElapsed(0);
+    const timer = setInterval(() => setElapsed(s => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [waiting]);
 
   async function launch() {
-    if (pending.current) return;
     const local = location.origin === 'http://127.0.0.1:18766';
     if (local && !stopped) {
       location.assign('/open');
@@ -45,12 +222,14 @@ function Gate({onPreview, onConnected, stopped}) {
       setNotice("请从 https://h3-render-studio.vercel.app 启动，或双击 H3 Studio Launcher。");
       return;
     }
-    const controller = new AbortController();
-    pending.current = controller;
+    if (launching.current) return;
+    launching.current = true;
+    const {id, controller} = beginAttempt();
     const nonce = crypto.randomUUID().replaceAll('-', '');
     const timeout = setTimeout(() => controller.abort(), 60000);
     setWaiting(true);
-    setNotice("请允许打开启动器，并允许浏览器访问本地网络。");
+    setElapsed(0);
+    setNotice('');
     try {
       location.href = 'h3studio://launch/' + nonce;
       while (!controller.signal.aborted) {
@@ -70,59 +249,41 @@ function Gate({onPreview, onConnected, stopped}) {
         }
         if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, 750));
       }
-      if (controller.signal.aborted) throw Error("连接超时。请双击启动器完成组件检查，再回到此页重试，并允许本地网络访问。");
-      const data = await request('github', 'list', {}, controller.signal);
-      if (!controller.signal.aborted) onConnected(data);
+      if (controller.signal.aborted) throw Error(TIMEOUT_NOTICE);
+      await loadListing(id, controller.signal);
     } catch (error) {
-      disconnect();
-      setNotice(error.message);
+      if (conn.current?.id === id) {
+        disconnect();
+        setNotice(controller.signal.aborted ? TIMEOUT_NOTICE : error.message);
+      }
     } finally {
       clearTimeout(timeout);
-      pending.current = null;
-      setWaiting(false);
+      launching.current = false;
+      if (endAttempt(id)) setWaiting(false);
     }
   }
-  return <section className="gate panel">
-    <LanguagePicker/>
-    <div className="slate" aria-hidden="true"><div className="clapper"/><b>H3</b><span>24 FPS</span></div>
-    <h1>{t('私人影像工作台')}</h1><p>{t('连接这台 Mac，打开你的镜头和渲染记录。')}</p>
-    <button className="primary" onClick={launch} disabled={waiting}>{waiting ? t('等待本机连接…') : t('启动本机工作台')}</button>
-    {(notice || stopped) && <p role="status">{t(notice) || t('本机服务已关闭。')}</p>}
-    <a href={connectorDownload}>{t('下载 macOS 连接器')}</a>
-    <button disabled={waiting} onClick={onPreview}>{t('预览空白工作台')}</button>
-    <a href="#guide" target="_blank" rel="noreferrer">{t('联机说明')}</a>
-  </section>;
-}
 
-function App() {
-  const [mode, setMode] = useState('gate');
-  const [view, setView] = useState('studio');
-  const [scope, setScope] = useState('github');
-  const [initial, setInitial] = useState(null);
-  // Connector capabilities come from the first list and survive scope switches; the list itself does not.
-  const [features, setFeatures] = useState(null);
-  const [drafts, setDrafts] = useState({github: emptyShot, work: emptyShot});
-  const [dialog, show] = useState(null);
-  const [stopped, setStopped] = useState(false);
-  const [stopping, setStopping] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const menuRef = useRef(null);
-  const actions = useRef({});
-  const outdated = mode === 'online' && features !== null && !REQUIRED.every(f => features.includes(f));
-
-  function connected(data) {
-    setStopped(false);
-    setInitial(data);
-    setFeatures(data.features || []);
-    setMode('online');
+  function cancelConnect() {
+    attempt.current += 1;
+    conn.current?.controller.abort();
+    conn.current = null;
+    launching.current = false;
+    disconnect();
+    setWaiting(false);
+    setElapsed(0);
+    setNotice('');
   }
 
-  useEffect(() => {
-    if (paired()) request('github', 'list').then(connected).catch(e => {
-      disconnect();
-      show({title: "连接失败", text: e.message});
-    });
-  }, []);
+  function preview() {
+    cancelConnect();
+    setMode('preview');
+  }
+
+  function connectNow() {
+    setNeedConnect(false);
+    setMode('gate');
+    launch();
+  }
 
   useEffect(() => {
     if (!menu) return undefined;
@@ -133,6 +294,7 @@ function App() {
 
   function changeScope(key) {
     if (key !== scope) {
+      rememberScope(key);
       setInitial(null);
       setScope(key);
     }
@@ -165,7 +327,7 @@ function App() {
 
   if (mode === 'gate') {
     return <>
-      <Gate stopped={stopped} onConnected={connected} onPreview={() => setMode('preview')}/>
+      <Gate stopped={stopped} onPreview={preview} launch={launch} waiting={waiting} notice={notice} elapsed={elapsed} cancel={cancelConnect}/>
       {dialog && <Dialog info={dialog} close={() => show(null)}/>}
     </>;
   }
@@ -193,9 +355,11 @@ function App() {
         {outdated && <div className="outdated" role="alert">{t('本机连接器版本较旧，请关闭旧服务并从发布页更新启动器。')}</div>}
         <Studio key={scope + mode} scope={scope} online={mode === 'online'} initial={initial} readOnly={outdated}
           changeScope={changeScope} show={show} view={view} setView={setView} actions={actions}
+          onNeedsConnection={() => setNeedConnect(true)}
           shot={drafts[scope]} update={patch => setDrafts(old => ({...old, [scope]: {...old[scope], ...patch}}))}/>
       </main>
     </div>
+    {needConnect && <ConnectPrompt close={() => setNeedConnect(false)} connect={connectNow}/>}
     {dialog && <Dialog info={dialog} close={() => show(null)}/>}
   </>;
 }

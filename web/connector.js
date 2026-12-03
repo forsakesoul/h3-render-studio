@@ -48,8 +48,11 @@ export async function pairLaunch(nonce, signal) {
   const reply = await fetch('http://127.0.0.1:18766/pair', {
     method: 'POST', headers: {'X-H3-Launch': nonce}, signal, redirect: 'error'
   });
+  if (signal?.aborted) return;
   if (!reply.ok) throw Error('连接器尚未配对');
   const {pair} = await reply.json();
+  // A cancelled attempt must not leave a pair behind for the next page load.
+  if (signal?.aborted) return;
   if (!pair) throw Error(BAD_RESPONSE);
   sessionStorage.setItem(storedKey, pair);
 }
