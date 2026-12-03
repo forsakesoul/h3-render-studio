@@ -31,7 +31,7 @@ Follow one shot from the render log to a finished MP4, with English narration an
 
 ## How it works
 
-**Where your media goes.** Vercel serves the workbench page. Saving a PNG reference frame writes it to your Mac. To preview a video, your browser reads it from the local connector at `127.0.0.1:18766`. Video inspection and MP4 export also run on your Mac. None of these actions uploads your images or videos to Vercel.
+**Where your media goes.** Vercel serves the workbench page. Choose a PNG, JPEG, WebP, GIF or BMP for either reference frame (up to 8 MiB and 24 megapixels). The browser converts non-PNG images locally, using the first frame for GIFs and animated WebP images and reducing dimensions if the PNG exceeds 8 MiB. Saving writes the PNG to your Mac. To preview a video, your browser reads it from the local connector at `127.0.0.1:18766`. Video inspection and MP4 export also run on your Mac. None of these actions uploads your images or videos to Vercel.
 
 Choosing **Submit to Drive** sends the job’s PNG reference frames, prompt and workflow directly from your Mac to your configured Google Drive queue for Colab rendering. The input package contains no MP4.
 
