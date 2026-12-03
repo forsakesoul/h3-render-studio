@@ -19,7 +19,7 @@ The 44.5-second intro uses the Product Promo template and includes Chinese on-sc
 ## What it does
 
 - **Render log**: Two workspaces, outside work (`github`) and inside work (`work`). Each task keeps its prompt, reference images, parameters, and output status.
-- **Apply the product-promo template**: Pick a finished shot in the template library, fill in the title shared by the opening and closing, and optionally add one line of shot caption. The original shot file is never modified.
+- **Apply the product-promo template**: Pick a finished shot in the template library, fill in the title shared by the opening and closing, and optionally add one line of shot caption. The original shot file is never modified. For narrated explainers, time the captions to the recorded speech before wrapping the shot. Shift a separate SRT by the 1.5-second opening when delivering it with the wrapped film. [Caption workflow (Chinese)](使用说明.md#给产品讲解片配音和字幕)
 - **Compose MP4 locally**: Compositions are built on your machine with a pinned [HyperFrames](https://github.com/heygen-com/hyperframes) release (0.8.123). Each run creates its own project directory.
 - **Template library**: Lists the available templates and "My films". Older films are marked as such.
 
