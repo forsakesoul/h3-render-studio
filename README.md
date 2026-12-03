@@ -14,7 +14,7 @@ Turn H3-generated shots into publishable short films. Log your renders in a loca
 
 [![Watch the English H3 Studio intro](docs/h3-studio-intro-en.png)](docs/h3-studio-intro-en.mp4)
 
-Follow one shot from the render log to a finished MP4, with English narration and on-screen captions over the English workbench. [English MP4](docs/h3-studio-intro-en.mp4) · [English subtitles](docs/h3-studio-intro-en.srt) · [Mandarin version](docs/h3-studio-intro.mp4) · [Rebuild the English film](examples/intro-en/README.md)
+Follow one shot from the render log to a finished MP4, with English narration and on-screen captions over the English workbench. [English MP4](docs/h3-studio-intro-en.mp4) · [English subtitles](docs/h3-studio-intro-en.srt) · [Watch in Mandarin](README.zh-CN.md#介绍视频) · [Rebuild the English film](examples/intro-en/README.md)
 
 [Rebuild the 49-second Nakama demo from its editable scenes, narration and captions (Chinese)](examples/nakama-project-context/README.md)
 
