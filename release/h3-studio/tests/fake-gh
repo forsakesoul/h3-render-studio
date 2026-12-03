@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Minimal, read-mostly `gh` stand-in for the isolated regression tests.
+# State: $FAKE_GH_STATE with staged/{id,visibility}, archive/{id,visibility},
+# runner_count, run_id, run_sha, run_conclusion, run_runner.
+# `gh repo edit --visibility public` writes $FAKE_GH_STATE/flipped and flips
+# the staged visibility. Never talks to GitHub.
+
+set -euo pipefail
+
+S="${FAKE_GH_STATE:?}"
+STAGED="${FAKE_REPO:?}"
+ARCHIVE="${FAKE_ARCHIVE:?}"
+
+field() { # <repo> <id|visibility>
+  local dir
+  if [ "$1" = "$STAGED" ]; then dir="$S/staged"; else dir="$S/archive"; fi
+  cat "$dir/$2"
+}
+
+api() {
+  local endpoint="" jq=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --jq) jq="${2:-}"; shift 2 ;;
+      -X) shift 2 ;;
+      -f) shift 2 ;;
+      *) endpoint="$1"; shift ;;
+    esac
+  done
+  case "$endpoint" in
+    repos/*/actions/runs/*/jobs)
+      rid="${endpoint#*actions/runs/}"; rid="${rid%%/*}"
+      [ "$rid" = "$(cat "$S/run_id")" ] || { echo "fake-gh: run $rid not found" >&2; exit 1; }
+      local group="GitHub Actions"
+      if [ -f "$S/run_group" ]; then group=$(cat "$S/run_group"); fi
+      jq -n --arg name "$(cat "$S/run_runner")" --arg group "$group" \
+        '{total_count:1, jobs:[{runner_name:$name, runner_group_name:$group, labels:["macos-15"], conclusion:"success"}]}' |
+        jq -r "$jq" ;;
+    repos/*/actions/runs/*)
+      rid="${endpoint#*actions/runs/}"; rid="${rid%%/*}"
+      [ "$rid" = "$(cat "$S/run_id")" ] || { echo "fake-gh: run $rid not found" >&2; exit 1; }
+      case "$jq" in
+        .head_sha) cat "$S/run_sha" ;;
+        .conclusion) cat "$S/run_conclusion" ;;
+        .status) echo completed ;;
+        *) echo "fake-gh: unsupported run jq $jq" >&2; exit 3 ;;
+      esac ;;
+    repos/*/actions/runners)
+      if [ -f "$S/drift_runner_second" ]; then
+        local hits
+        hits=$(( $(cat "$S/runner_hits" 2>/dev/null || echo 0) + 1 ))
+        echo "$hits" > "$S/runner_hits"
+        [ "$hits" -ge 2 ] && echo 1 > "$S/runner_count"
+      fi
+      cat "$S/runner_count" ;;
+    repos/*)
+      local repo="${endpoint#repos/}"
+      case "$repo" in
+        "$STAGED"|"$ARCHIVE") ;;
+        *) echo "fake-gh: unknown repo $repo" >&2; exit 1 ;;
+      esac
+      case "$jq" in
+        .id) field "$repo" id ;;
+        .visibility) field "$repo" visibility ;;
+        *) echo "fake-gh: unsupported repo jq $jq" >&2; exit 3 ;;
+      esac ;;
+    *) echo "fake-gh: unsupported endpoint $endpoint" >&2; exit 3 ;;
+  esac
+}
+
+cmd="${1:?}"
+shift
+case "$cmd" in
+  api) api "$@" ;;
+  repo)
+    sub="${1:?}"; shift
+    case "$sub" in
+      view) exit 0 ;;
+      edit)
+        vis=""
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            --visibility) vis="${2:-}"; shift 2 ;;
+            --add-topic) shift 2 ;;
+            --accept-visibility-change-consequences) shift ;;
+            -R) shift 2 ;;
+            *) shift ;;
+          esac
+        done
+        if [ "$vis" = public ]; then
+          echo public > "$S/staged/visibility"
+          : > "$S/flipped"
+        fi
+        ;;
+      *) echo "fake-gh: unsupported repo subcommand $sub" >&2; exit 3 ;;
+    esac ;;
+  run)
+    sub="${1:-list}"; shift
+    jq=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --jq) jq="${2:-}"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    case "$jq" in
+      ".[0].databaseId") cat "$S/run_id" ;;
+      *) echo "fake-gh: unsupported run list jq $jq" >&2; exit 3 ;;
+    esac ;;
+  *) echo "fake-gh: unsupported command $cmd" >&2; exit 3 ;;
+esac

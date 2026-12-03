@@ -47,3 +47,15 @@
 !.github/
 !.github/workflows/
 !.github/workflows/ci.yml
+!release/
+!release/h3-studio/
+!release/h3-studio/tests/
+!release/h3-studio/finalize-public.sh
+!release/h3-studio/lib.sh
+!release/h3-studio/manifest.py
+!release/h3-studio/publish.sh
+!release/h3-studio/record-approval.sh
+!release/h3-studio/runbook.md
+!release/h3-studio/tests/fake-gh
+!release/h3-studio/tests/run-tests.sh
+!release/h3-studio/verify-public.sh

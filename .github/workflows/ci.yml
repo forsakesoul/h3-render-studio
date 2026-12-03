@@ -44,3 +44,6 @@ jobs:
         run: |
           python -m pip install --quiet --disable-pip-version-check Pillow==11.3.0
           python -m unittest -v test_workspaces test_promo
+
+      - name: test release tools with local fixtures
+        run: /bin/bash release/h3-studio/tests/run-tests.sh
