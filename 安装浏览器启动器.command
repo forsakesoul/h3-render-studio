@@ -9,14 +9,22 @@ trap 'rm -rf "$stage"' EXIT
 app="$stage/H3 Studio Launcher.app"
 osacompile -o "$app" <<'APPLESCRIPT'
 on open location requestedURL
-    if requestedURL is not "h3studio://launch" and requestedURL is not "h3studio://launch/" then return
     set launcher to POSIX path of (path to resource "launch.command")
-    do shell script "/usr/bin/open " & quoted form of launcher
+    if requestedURL is "h3studio://launch" or requestedURL is "h3studio://launch/" then
+        do shell script "/usr/bin/open " & quoted form of launcher
+        return
+    end if
+    set prefix to "h3studio://launch/"
+    if requestedURL does not start with prefix then return
+    if length of requestedURL is not (length of prefix) + 32 then return
+    set nonce to text ((length of prefix) + 1) thru -1 of requestedURL
+    do shell script "/bin/zsh -l " & quoted form of launcher & " --browser-launch " & quoted form of nonce & " </dev/null >/dev/null 2>&1 &"
 end open location
 APPLESCRIPT
-# The trusted local target is fixed during installation. URL parameters never reach the shell.
+# Resolve the script from the installation directory; the callback supplies only a quoted nonce.
 ln -s "$PWD/打开工作台.command" "$app/Contents/Resources/launch.command"
 plist="$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Add :LSUIElement bool true' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :CFBundleIdentifier string com.forsakesoul.h3studio.launcher' "$plist"
 /usr/libexec/PlistBuddy -c 'Add :CFBundleURLTypes array' -c 'Add :CFBundleURLTypes:0 dict' \
     -c 'Add :CFBundleURLTypes:0:CFBundleURLName string H3Studio' \

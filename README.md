@@ -64,7 +64,7 @@ The local workbench runs on macOS.
 2. Switch to `工作中 work`, open `模板库` (Template library), select `套用产品短片` (Product Promo), choose `本地样例 · Local demo`, and click `套用模板` (Apply template).
 3. Enter a title and click `生成 MP4` (Generate MP4). Once the preview shows the film, choose `导出` → `下载 MP4` (Export → Download MP4).
 
-Optional: double-click `安装浏览器启动器.command` (Install browser launcher) to register a macOS launcher that can reopen the local workbench from the online entry point.
+Optional: double-click `安装浏览器启动器.command` (Install browser launcher) to register a macOS launcher that starts the connector in the background and opens the workbench in the same production tab. Run the installer again when upgrading an older launcher and stop any older connector before retrying.
 
 The Drive and Colab queue is used only for the `github` (outside work) workspace. The `work` (inside work) workspace supports only local saving and opening folders.
 

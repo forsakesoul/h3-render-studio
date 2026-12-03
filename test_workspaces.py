@@ -115,6 +115,36 @@ class StudioV2(unittest.TestCase):
         resp=conn.getresponse();raw=resp.read();conn.close()
         return resp.status,resp.getheader('Content-Type'),raw
 
+    def test_hosted_launch_requires_native_grant_and_separate_origin_token(self):
+        self.server.origin = agent.LOCAL_ORIGIN
+        self.server.hosted_pair = 'h'*43
+        nonce = uuid.uuid4().hex
+
+        def exchange(origin=agent.HOSTED_ORIGIN, host='127.0.0.1:18766'):
+            conn = http.client.HTTPConnection(*self.server.server_address)
+            conn.request('POST', '/pair', headers={'Host':host, 'Origin':origin, 'X-H3-Launch':nonce})
+            response = conn.getresponse()
+            result = response.status, json.loads(response.read())
+            conn.close()
+            return result
+
+        self.assertEqual(exchange()[0], 403)
+        agent.approve_launch(nonce)
+        self.assertEqual(exchange(origin='https://example.org')[0], 403)
+        self.assertEqual(exchange(host='localhost')[0], 403)
+        self.assertEqual(exchange(), (200, {'pair':self.server.hosted_pair}))
+        self.assertEqual(exchange()[0], 403)
+        for origin, token, expected in (
+            (agent.HOSTED_ORIGIN, self.server.hosted_pair, 200),
+            (agent.HOSTED_ORIGIN, self.server.pair, 403),
+            (agent.LOCAL_ORIGIN, self.server.hosted_pair, 403),
+        ):
+            self.assertEqual(self.call({'scope':'github','action':'list'}, origin=origin,
+                                       auth='Bearer '+token)[0], expected)
+        agent.approve_launch(nonce)
+        with patch('agent.time.time',return_value=time.time()+agent.LAUNCH_TTL+5):
+            self.assertEqual(exchange()[0], 403)
+
     def done_job(self,scope='github'):
         m=agent.create(scope,self.data);folder=agent.local_root(scope)/m['id']
         meta=json.loads((folder/'job.json').read_text());meta['state']='done';agent.save(meta,folder)

@@ -1,6 +1,7 @@
 """Local filesystem and Drive adapter for H3 Studio. Python 3 + Pillow, macOS."""
 import argparse
 import base64
+import errno
 import hashlib
 import io
 import json
@@ -377,13 +378,49 @@ def dispatch(data):
     raise Refused('未知操作')
 
 
+LOCAL_ORIGIN = 'http://127.0.0.1:18766'
+HOSTED_ORIGIN = 'https://h3-render-studio.vercel.app'
+LAUNCH_TTL = 90
+
+
+def launch_directory():
+    return Path.home()/'Library'/'Caches'/'H3 Studio'/'pairing'
+
+
+def approve_launch(nonce):
+    if not re.fullmatch(r'[0-9a-f]{32}', nonce):
+        raise ValueError('无效的启动请求')
+    directory = launch_directory()
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for grant in directory.glob('*.grant'):
+        try:
+            if time.time() - grant.stat().st_mtime > LAUNCH_TTL:
+                grant.unlink()
+        except FileNotFoundError:
+            pass
+    (directory/(nonce+'.grant')).touch(mode=0o600)
+
+
+def consume_launch(nonce):
+    if not re.fullmatch(r'[0-9a-f]{32}', nonce):
+        return False
+    grant = launch_directory()/(nonce+'.grant')
+    try:
+        created = grant.stat().st_mtime
+        grant.unlink()
+    except FileNotFoundError:
+        return False
+    return 0 <= time.time() - created <= LAUNCH_TTL
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def cors(self):
-        if self.headers.get('Origin')==self.server.origin:
-            self.send_header('Access-Control-Allow-Origin',self.server.origin)
+        origin = self.headers.get('Origin')
+        if origin == self.server.origin or (origin == HOSTED_ORIGIN and self.server.origin == LOCAL_ORIGIN):
+            self.send_header('Access-Control-Allow-Origin', origin)
             self.send_header('Access-Control-Allow-Private-Network','true')
-        self.send_header('Access-Control-Allow-Headers','Authorization, Content-Type')
+        self.send_header('Access-Control-Allow-Headers','Authorization, Content-Type, X-H3-Launch')
         self.send_header('Access-Control-Allow-Methods','POST, OPTIONS')
     def reply(self,status,payload):
         raw=json.dumps(payload,ensure_ascii=False).encode()
@@ -418,8 +455,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_OPTIONS(self): self.reply(200,{})
     def do_POST(self):
-        if (self.path!='/api' or self.headers.get('Origin')!=self.server.origin
-            or not secrets.compare_digest(self.headers.get('Authorization',''),'Bearer '+self.server.pair)):
+        origin = self.headers.get('Origin')
+        hosted = self.server.origin == LOCAL_ORIGIN and origin == HOSTED_ORIGIN
+        if self.path == '/pair' and hosted and self.headers.get('Host') == '127.0.0.1:18766':
+            if consume_launch(self.headers.get('X-H3-Launch', '')):
+                return self.reply(200, {'pair': self.server.hosted_pair})
+            return self.reply(403, {'error': '等待本机启动器确认'})
+        expected = self.server.hosted_pair if hosted else self.server.pair
+        if (self.path!='/api' or (not hosted and origin != self.server.origin)
+            or not secrets.compare_digest(self.headers.get('Authorization',''),'Bearer '+expected)):
             return self.reply(403,{'error':'请从本机连接器打开工作台'})
         video=None
         try:
@@ -463,11 +507,21 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__=='__main__':
-    args=argparse.ArgumentParser();args.add_argument('origin');args.add_argument('--no-open',action='store_true');opts=args.parse_args()
+    args=argparse.ArgumentParser();args.add_argument('origin');args.add_argument('--no-open',action='store_true');args.add_argument('--approve-launch');opts=args.parse_args()
     u=urlsplit(opts.origin)
     if not u.hostname or u.path not in ('','/') or u.query or u.fragment or u.username or not (u.scheme=='https' or (u.scheme=='http' and u.hostname in ('localhost','127.0.0.1'))):args.error('需要工作台的 HTTPS 来源或本机开发地址')
     os.umask(0o077)
-    server=ThreadingHTTPServer(('127.0.0.1',18766),Handler)
+    if opts.approve_launch:
+        if opts.origin != LOCAL_ORIGIN or not opts.no_open:
+            args.error('后台启动需要本机来源和 --no-open')
+        approve_launch(opts.approve_launch)
+    try:
+        server=ThreadingHTTPServer(('127.0.0.1',18766),Handler)
+    except OSError as error:
+        if opts.approve_launch and error.errno == errno.EADDRINUSE:
+            raise SystemExit(0)
+        raise
+    server.hosted_pair = secrets.token_urlsafe(32)
     server.origin=opts.origin.rstrip('/');server.pair=secrets.token_urlsafe(32)
     if not opts.no_open: webbrowser.open(server.origin+'/#pair='+server.pair)
     print('H3 本机连接器已启动：127.0.0.1:18766',flush=True)
