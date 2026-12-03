@@ -14,7 +14,7 @@ Turn H3-generated shots into publishable short films. Log your renders in a loca
 
 [![Watch the H3 Studio intro](docs/h3-studio-intro.png)](docs/h3-studio-intro.mp4)
 
-The 44.5-second intro uses the Product Promo template and includes Chinese on-screen captions. The explainer uses workbench screenshots, orange annotations, and a gradient clip rendered by FFmpeg. [Download the silent MP4](docs/h3-studio-intro.mp4) · [motion-use](https://github.com/leeguooooo/motion-use)
+The 44.5-second intro uses the Product Promo template and includes Mandarin narration and Chinese on-screen captions. The explainer uses workbench screenshots, orange annotations, and a gradient clip rendered by FFmpeg. [Download the narrated MP4](docs/h3-studio-intro.mp4) · [motion-use](https://github.com/leeguooooo/motion-use)
 
 [Rebuild the 49-second Nakama demo from its editable scenes, narration and captions (Chinese)](examples/nakama-project-context/README.md)
 
