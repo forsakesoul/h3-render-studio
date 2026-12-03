@@ -306,5 +306,12 @@
   "720p · 1280 × 720（放大）": "720p · 1280 × 720 (upscaled)",
   "1080p · 1920 × 1080（放大）": "1080p · 1920 × 1080 (upscaled)",
   "3:2 · 1440 × 960（放大）": "3:2 · 1440 × 960 (upscaled)",
-  "。": "."
+  "。": ".",
+  "制作第一条 MP4": "Make your first MP4",
+  "首次使用时工作区为空。网页版可直接预览界面；保存镜头、生成和导出 MP4 需要连接这台 Mac。": "On first use, your workspace is empty. You can preview the interface in a browser. Connect your Mac to save shots, generate a film and export the MP4.",
+  "先试做样片：在终端进入解压后的工作台文件夹，运行": "Try a sample: open Terminal in the extracted studio folder and run",
+  "。这会在「工作中」创建一个两秒镜头，无需 Google 账号。": " to create a two-second shot in Work. No Google account is needed.",
+  "回到已连接的工作台，选择「工作中」，打开「模板库 → 套用产品短片」，选择「本地样例 · Local demo」，点击「套用模板」。": "Return to the connected studio, switch to Work and open Template library → Apply Product Promo. Select “本地样例 · Local demo” and click Apply template.",
+  "输入片头标题，可选填字幕。点击「生成 MP4」，等成片出现在预览里，再点「导出 → 下载 MP4」。": "Enter a title and optionally add a caption. Click Generate MP4. When the finished film appears in the preview, choose Export → Download MP4.",
+  "使用自己的图片：按下方说明配置 Drive 和 Colab，在「工作外」新建镜头，选择 PNG 首帧、填写运动提示词并保存。提交到 Drive，在 Colab 渲染并同步结果后，留在「工作外」，用同一模板导出这个镜头。": "To animate your own image, configure Drive and Colab below. In Personal, create a shot, choose a PNG first frame, enter a motion prompt and save. Submit to Drive, render in Colab and sync the result. Stay in Personal and apply the same template to export that shot."
 }

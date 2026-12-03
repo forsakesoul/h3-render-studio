@@ -22,6 +22,15 @@ export default function ConnectionGuide() {
       <p>{t('「设置 → 返回入口」只断开当前标签页。「设置 → 关闭本机服务」会断开这台 Mac 的所有工作台连接。正在保存、传输或渲染时，请等操作完成再关闭。')}</p>
       <p>{t('连接超时可先双击「打开工作台.command」查看终端提示。移动项目或更新旧启动器后，请在新目录重新安装启动器；旧连接器仍在运行时，请先退出旧进程。')}</p>
     </details>
+    <details open><summary>{t('制作第一条 MP4')}</summary>
+      <p>{t('首次使用时工作区为空。网页版可直接预览界面；保存镜头、生成和导出 MP4 需要连接这台 Mac。')}</p>
+      <ol>
+        <li>{t('先试做样片：在终端进入解压后的工作台文件夹，运行')} <code>/usr/bin/python3 demo.py</code>{t('。这会在「工作中」创建一个两秒镜头，无需 Google 账号。')}</li>
+        <li>{t('回到已连接的工作台，选择「工作中」，打开「模板库 → 套用产品短片」，选择「本地样例 · Local demo」，点击「套用模板」。')}</li>
+        <li>{t('输入片头标题，可选填字幕。点击「生成 MP4」，等成片出现在预览里，再点「导出 → 下载 MP4」。')}</li>
+      </ol>
+      <p>{t('使用自己的图片：按下方说明配置 Drive 和 Colab，在「工作外」新建镜头，选择 PNG 首帧、填写运动提示词并保存。提交到 Drive，在 Colab 渲染并同步结果后，留在「工作外」，用同一模板导出这个镜头。')}</p>
+    </details>
     <details><summary>{t('Google Drive 与 Colab · 云端渲染')}</summary>
       <ol>
         <li>{t('使用能读写任务队列和结果目录的 Google 账号。运行笔记本的账号还需能读取模型权重、执行笔记本，并有可用的 GPU 配额。本机保存和本机合成无需 Google 账号。')}<div><GuideLink href="https://accounts.google.com/">{t('登录 Google')}</GuideLink> · <GuideLink href="https://drive.google.com/drive/my-drive">{t('打开 Drive')}</GuideLink> · <GuideLink href="https://colab.research.google.com/">{t('打开 Colab')}</GuideLink></div></li>
