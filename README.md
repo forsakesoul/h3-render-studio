@@ -49,7 +49,7 @@ flowchart LR
 
 ## Quick start
 
-The local workbench runs on macOS.
+The local workbench runs on macOS. Download **Source code (zip)** under **Assets** on the [latest release page](https://github.com/forsakesoul/h3-render-studio/releases/latest).
 
 - Python 3 with [Pillow](https://github.com/python-pillow/Pillow). The connector starts with `/usr/bin/python3`, so Pillow must be importable by that same interpreter. To verify, run `/usr/bin/python3 -c 'import PIL'`; no output means success. If it fails, run `/usr/bin/python3 -m pip install --user Pillow`. The launcher runs the same check and prints this command before exiting if Pillow is missing.
 - Node.js 22 or newer, with npm and npx. The minimum version comes from the `engines.node` field of the HyperFrames 0.8.123 package (`>=22`, see its `package.json`).

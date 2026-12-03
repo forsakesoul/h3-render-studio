@@ -51,7 +51,7 @@ flowchart LR
 
 ## 快速开始
 
-本机工作台运行在 macOS 上。
+本机工作台运行在 macOS 上。请在[最新版发布页](https://github.com/forsakesoul/h3-render-studio/releases/latest)的 **Assets** 中下载 **Source code (zip)**。
 
 - Python 3 与 [Pillow](https://github.com/python-pillow/Pillow)。连接器用 `/usr/bin/python3` 启动，所以 Pillow 须能被该解释器导入。验证：`/usr/bin/python3 -c 'import PIL'`，无输出即成功；缺失时运行 `/usr/bin/python3 -m pip install --user Pillow`。启动脚本会做同样的检查，缺失时会打印这条命令并退出。
 - Node.js 22 或更新版本（含 npm 与 npx）。版本下限依据 HyperFrames 0.8.123 包的 `engines.node` 字段（`>=22`，见其 `package.json`）。
