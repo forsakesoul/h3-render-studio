@@ -86,7 +86,8 @@ export default function Library({scope, jobs, readOnly, busy, onApply, onOpenPro
         <h2>{t('给 H3 镜头')}<br/>{t('套一个片子')}</h2>
         <p>{t('选模板，挑一条已完成的镜头，改标题和字幕，本机合成 MP4。')}</p>
         <button className="b1" disabled={readOnly || busy} onClick={onNew}>{t('＋ 新建镜头')}</button>
-        <button className="b2" disabled={!done.length || busy} onClick={() => setOpen(true)}>{t('套用产品短片 ↗')}</button>
+        <button className="b2" disabled={!done.length || busy} title={!done.length ? t('还没有已完成的镜头。') : undefined}
+          onClick={() => setOpen(true)}>{t('套用产品短片 ↗')}</button>
         <p className="count">{t('1 个可用模板 ·')}{jobs.reduce((n, job) => n + job.promos.length, 0)}{t('条我的成片')}</p>
       </aside>
       {showProduct && <div className="card" role="button" tabIndex={0} onClick={() => setOpen(true)}
