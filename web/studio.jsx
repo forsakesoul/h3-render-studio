@@ -238,7 +238,7 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
         : mode === 'html' && draft.title ? '✦ ' + draft.title + ' — ' : '') + job.prompt;
 
   if (view === 'library') {
-    return <Library scope={scope} jobs={jobs} readOnly={readOnly} busy={busy} onApply={applyTemplate} onNew={() => { setView('studio'); startNew(); }}
+    return <Library scope={scope} jobs={jobs} readOnly={readOnly} busy={busy} onApply={applyTemplate} onNew={() => { if (!online) { onNeedsConnection(); return; } setView('studio'); startNew(); }}
       onOpenPromo={(jobId, promoId) => {
         const row = jobs.find(j => j.id === jobId), item = row?.promos.find(p => p.id === promoId);
         if (row && item) pickPromo(row, item);

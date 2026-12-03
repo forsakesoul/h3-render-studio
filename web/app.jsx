@@ -73,12 +73,15 @@ function Gate({onPreview, launch, waiting, notice, elapsed, cancel, stopped}) {
 function ConnectPrompt({close, connect}) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.showModal(); }, []);
+  // close() restores focus to the triggering button; unmounting an open dialog does not.
+  function dismiss() { ref.current?.close(); }
+  function proceed() { ref.current?.close(); connect(); }
   return <dialog ref={ref} className="dialog prompt" onClose={close} aria-labelledby="connect-title">
     <h2 id="connect-title">{t('新建镜头需要连接本机')}</h2>
-    <p>{t('镜头会保存到这台 Mac，选图、保存和生成也都在本机完成。连接后即可新建。')}</p>
+    <p>{t('镜头会先保存在这台 Mac，连接后即可新建。')}</p>
     <div className="actions">
-      <button onClick={close}>{t('继续预览')}</button>
-      <button className="primary" onClick={connect}>{t('连接本机')}</button>
+      <button onClick={dismiss}>{t('继续预览')}</button>
+      <button className="primary" onClick={proceed}>{t('连接本机')}</button>
     </div>
   </dialog>;
 }
@@ -99,36 +102,108 @@ function App() {
   const [waiting, setWaiting] = useState(false);
   const [notice, setNotice] = useState('');
   const [elapsed, setElapsed] = useState(0);
-  const pending = useRef(null);
+  const attempt = useRef(0);
+  const conn = useRef(null);
+  const launching = useRef(false);
   const menuRef = useRef(null);
   const actions = useRef({});
   const outdated = mode === 'online' && features !== null && !REQUIRED.every(f => features.includes(f));
 
-  // First-run users often created the sample in Work while the app opens on Personal; land where the records are.
-  async function connected(data) {
+  function preferredScope() {
+    try {
+      const saved = sessionStorage.getItem('h3-scope');
+      return saved === 'work' || saved === 'github' ? saved : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function rememberScope(key) {
+    try { sessionStorage.setItem('h3-scope', key); } catch {}
+  }
+
+  function beginAttempt() {
+    attempt.current += 1;
+    conn.current?.controller.abort();
+    const controller = new AbortController();
+    conn.current = {id: attempt.current, controller};
+    return conn.current;
+  }
+
+  function alive(id) {
+    return conn.current?.id === id && !conn.current.controller.signal.aborted;
+  }
+
+  function endAttempt(id) {
+    if (conn.current?.id !== id) return false;
+    conn.current = null;
+    return true;
+  }
+
+  // Scope and listing are chosen together, so a record is never shown or acted on under the other workspace.
+  function applyListing(id, scopeKey, data) {
+    if (!alive(id)) return;
     setStopped(false);
     setFeatures(data.features || []);
-    if (!data.jobs?.length) {
-      try {
-        const work = await request('work', 'list');
-        if (work.jobs?.length) {
-          setScope('work');
-          data = work;
-        }
-      } catch {
-        // Keep Personal when Work cannot be read.
-      }
-    }
+    setScope(scopeKey);
     setInitial(data);
     setMode('online');
   }
 
+  // A tab remembers the workspace the user picked. Without a preference, fall back to Work's first-run sample.
+  async function loadListing(id, signal) {
+    // A cancelled attempt stops silently; a timed-out one must reach the caller so the gate can explain it.
+    function ensure() {
+      if (conn.current?.id !== id) return false;
+      if (signal.aborted) throw Error(TIMEOUT_NOTICE);
+      return true;
+    }
+    const saved = preferredScope();
+    if (saved) {
+      const data = await request(saved, 'list', {}, signal);
+      if (!ensure()) return;
+      applyListing(id, saved, data);
+      return;
+    }
+    const personal = await request('github', 'list', {}, signal);
+    if (!ensure()) return;
+    if (!personal.jobs?.length) {
+      let work;
+      try {
+        work = await request('work', 'list', {}, signal);
+      } catch (error) {
+        if (conn.current?.id !== id) return;
+        if (signal.aborted) throw Error(TIMEOUT_NOTICE);
+        // Work is unreadable; keep the Personal listing the user can still use.
+      }
+      if (!ensure()) return;
+      if (work?.jobs?.length) {
+        applyListing(id, 'work', work);
+        return;
+      }
+    }
+    applyListing(id, 'github', personal);
+  }
+
   useEffect(() => {
-    if (paired()) request('github', 'list').then(connected).catch(e => {
+    if (!paired()) return undefined;
+    const {id, controller} = beginAttempt();
+    loadListing(id, controller.signal).catch(error => {
+      if (conn.current?.id !== id) return;
       disconnect();
-      show({title: "连接失败", text: e.message});
+      show({title: "连接失败", text: error.message});
+    }).finally(() => {
+      endAttempt(id);
     });
+    return () => {
+      if (conn.current?.id === id) {
+        conn.current.controller.abort();
+        conn.current = null;
+      }
+    };
   }, []);
+
+  useEffect(() => () => conn.current?.controller.abort(), []);
 
   useEffect(() => {
     if (!waiting) return undefined;
@@ -138,7 +213,6 @@ function App() {
   }, [waiting]);
 
   async function launch() {
-    if (pending.current) return;
     const local = location.origin === 'http://127.0.0.1:18766';
     if (local && !stopped) {
       location.assign('/open');
@@ -148,11 +222,13 @@ function App() {
       setNotice("请从 https://h3-render-studio.vercel.app 启动，或双击 H3 Studio Launcher。");
       return;
     }
-    const controller = new AbortController();
-    pending.current = controller;
+    if (launching.current) return;
+    launching.current = true;
+    const {id, controller} = beginAttempt();
     const nonce = crypto.randomUUID().replaceAll('-', '');
     const timeout = setTimeout(() => controller.abort(), 60000);
     setWaiting(true);
+    setElapsed(0);
     setNotice('');
     try {
       location.href = 'h3studio://launch/' + nonce;
@@ -174,26 +250,25 @@ function App() {
         if (!controller.signal.aborted) await new Promise(resolve => setTimeout(resolve, 750));
       }
       if (controller.signal.aborted) throw Error(TIMEOUT_NOTICE);
-      const data = await request('github', 'list', {}, controller.signal);
-      if (!controller.signal.aborted) await connected(data);
+      await loadListing(id, controller.signal);
     } catch (error) {
-      if (pending.current === controller) {
+      if (conn.current?.id === id) {
         disconnect();
-        setNotice(error.message);
+        setNotice(controller.signal.aborted ? TIMEOUT_NOTICE : error.message);
       }
     } finally {
       clearTimeout(timeout);
-      if (pending.current === controller) {
-        pending.current = null;
-        setWaiting(false);
-      }
+      launching.current = false;
+      if (endAttempt(id)) setWaiting(false);
     }
   }
 
   function cancelConnect() {
-    const controller = pending.current;
-    pending.current = null;
-    controller?.abort();
+    attempt.current += 1;
+    conn.current?.controller.abort();
+    conn.current = null;
+    launching.current = false;
+    disconnect();
     setWaiting(false);
     setElapsed(0);
     setNotice('');
@@ -219,6 +294,7 @@ function App() {
 
   function changeScope(key) {
     if (key !== scope) {
+      rememberScope(key);
       setInitial(null);
       setScope(key);
     }
