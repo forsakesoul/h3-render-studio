@@ -15,15 +15,17 @@ on ready()
     if missing is "" then return true
     set installLabel to my localized("Install requirements", "安装所需组件")
     set cancelLabel to my localized("Cancel", "取消")
-    display dialog (my localized("Missing or incompatible: ", "缺少组件或版本不兼容：") & missing & return & my localized("Download these components from conda-forge into your user account? Setup may take several minutes. Keep the app open.", "从 conda-forge 下载这些组件并安装到当前用户目录？可能需要几分钟，请保持应用打开。")) buttons {cancelLabel, installLabel} default button installLabel cancel button cancelLabel
+    display dialog (my localized("Missing or incompatible: ", "缺少组件或版本不兼容：") & missing & return & my localized("Download these components from conda-forge into your user account? Setup opens a browser page with live progress and may take several minutes. Keep the app open.", "从 conda-forge 下载这些组件并安装到当前用户目录？安装进度会在浏览器中显示，可能需要几分钟，请保持应用打开。")) buttons {cancelLabel, installLabel} default button installLabel cancel button cancelLabel
     try
         with timeout of 3600 seconds
             do shell script commandLine & " install"
         end timeout
     on error
+        activate
         display alert (my localized("Setup could not finish", "组件安装未完成")) message (my localized("Check your network and disk space, then reopen the launcher to retry. For details, open ~/Library/Logs/H3 Studio/setup.log in Finder.", "请检查网络和磁盘空间，再重新打开启动器重试。可在访达查看 ~/Library/Logs/H3 Studio/setup.log。"))
         return false
     end try
+    activate
     return true
 end ready
 
