@@ -87,6 +87,7 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
     if (!actions) return;
     actions.current = {
       connect: personal && online && !readOnly ? () => run(connect) : null,
+      connectExplainer: personal && online && !readOnly ? () => run(connectExplainer) : null,
       sync: online && !readOnly ? () => run(() => refresh(true)) : null,
     };
   });
@@ -105,6 +106,12 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
   async function connect() {
     const data = await request(scope, 'connect');
     show({title: "连接当前工作区的 Colab", text: "在自己的 GPU 笔记本中运行配置、Drive 连接、模型目录、完整性、Drive 支持和视频模板定义单元。复制下方代码到新单元并运行。空闲两分钟后停止监听。",
+      code: data.code, notebook: data.notebook});
+  }
+
+  async function connectExplainer() {
+    const data = await request(scope, 'connect', {kind: 'explainer'});
+    show({title: "连接讲解片 Colab（CPU）", text: "讲解片由 explainer.py 从本机 motion-use 工程排队。笔记本选 CPU 高 RAM 运行时，在 Colab Secrets 中保存 AZURE_SPEECH_KEY，运行配置、Drive 连接和 Drive 支持单元后，复制下方代码到新单元并运行。空闲两分钟后停止监听。",
       code: data.code, notebook: data.notebook});
   }
 
@@ -205,7 +212,7 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
       const done = jobs.filter(row => row.state === 'done');
       return done.length ? done.map(row => <button key={row.id} className={'clip' + (row.id === sel.jobId && !draftNew ? ' sel' : '')}
         disabled={busy} onClick={() => pickJob(row)}><JobThumb scope={scope} job={row} enabled={!readOnly && online}/>
-        <div><b>{row.prompt}</b><small>{row.size.replace('x', ' × ')}{row.promos.length ? ' · ✦ ' + row.promos.length + t(' 个成片') : ''}</small></div></button>)
+        <div><b>{row.prompt}</b><small>{row.kind === 'explainer' ? t('讲解片') + ' · ' : ''}{row.size.replace('x', ' × ')}{row.promos.length ? ' · ✦ ' + row.promos.length + t(' 个成片') : ''}</small></div></button>)
         : <div className="hint">{t('还没有已完成的镜头。')}</div>;
     }
     if (tab === 'tpl') return <>

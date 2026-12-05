@@ -345,6 +345,7 @@ function App() {
           {menu && <div className="settings" role="menu">
             <LanguagePicker/>
             <button role="menuitem" disabled={!actions.current.connect} onClick={() => settingsAction('connect')}>{t('连接 Colab')}<small>{t('仅工作外')}</small></button>
+            <button role="menuitem" disabled={!actions.current.connectExplainer} onClick={() => settingsAction('connectExplainer')}>{t('连接讲解片 Colab')}<small>{t('CPU · motion-use')}</small></button>
             <button role="menuitem" disabled={!actions.current.sync} onClick={() => settingsAction('sync')}>{t('同步结果')}</button>
             {mode === 'online' && <button role="menuitem" disabled={stopping} onClick={stopService}>{t('关闭本机服务')}</button>}
             <button role="menuitem" onClick={() => {disconnect(); location.reload();}}>{t('返回入口')}</button>

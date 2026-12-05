@@ -47,6 +47,10 @@ flowchart LR
 - The local connector `agent.py` listens on `127.0.0.1:18766`. It reads and writes local workspaces, runs local composition, and proxies Google Drive sync.
 - Remote rendering runs on your own Colab GPU notebook. The notebook runs [ComfyUI](https://github.com/Comfy-Org/ComfyUI), and tasks and results sync through a Drive queue.
 
+### Explainers (motion-use · Colab CPU)
+
+With a local [motion-use](https://github.com/leeguooooo/motion-use) project, run `/usr/bin/python3 explainer.py <project> --submit` to queue it in the Personal Drive queue. Choose **Connect explainer Colab** in Settings and run the supplied cell on a high-RAM CPU runtime: it reads `AZURE_SPEECH_KEY` from Colab Secrets for narration, renders, applies linear loudness normalization (no pumping noise on the voice), two-pass encodes to about 5 MB and returns the video and cover. Choose **Sync results** to preview and download it like an H3 shot. The render scripts are pinned to an awesome-skills commit and checked by SHA-256.
+
 ## Quick start
 
 1. [Download the macOS connector](https://github.com/forsakesoul/h3-render-studio/releases/latest/download/H3-Studio-macOS.zip), unzip it, drag **H3 Studio Launcher** into Applications and double-click it.

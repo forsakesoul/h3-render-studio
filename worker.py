@@ -11,20 +11,71 @@ from googleapiclient.errors import HttpError
 from PIL import Image
 
 
-def render_waiting(queue_id, scope):
+EXPLAINER_REF = '63e7072a10954487f1a7b088ac3f25e25459850d'
+EXPLAINER_SCRIPTS = {
+    'render_explainer.py': '17b2f6549b81871e0f6efce48b365c401a9236281cc45f1e1879b766b9e64b60',
+    'finish_video.py': '6e1e3aeb9417b146d820dc0a9c698081fc925994803d04ba7bb2cb0d11edcfac',
+    'storyboard.py': 'fc1c2b6fefbc3946ef7b94444f07daca33f6ac8d39c6e6c9fb68143eea7bf5e1',
+}
+
+
+def fetch_pinned(ref, name, digest):
+    url = f'https://raw.githubusercontent.com/forsakesoul/awesome-skills/{ref}/colab-h3/scripts/{name}'
+    data = urllib.request.urlopen(url, timeout=45).read()
+    if hashlib.sha256(data).hexdigest() != digest: raise ValueError('运行器校验失败: ' + name)
+    return data
+
+
+def render_explainer_job(api, cache, z, folder, output_name):
+    """CPU path: unpack the motion-use project, render it with the pinned scripts, archive MP4 + cover."""
+    import subprocess, sys
+    from googleapiclient.http import MediaFileUpload
+    project, scripts = folder/'project', folder/'scripts'
+    for info in z.infolist():
+        parts = Path(info.filename).parts
+        if info.is_dir() or not parts or parts[0] != 'project' or '..' in parts or info.filename.startswith('/'):
+            continue
+        target = folder.joinpath(*parts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(z.read(info))
+    scripts.mkdir()
+    for name, digest in EXPLAINER_SCRIPTS.items():
+        (scripts/name).write_bytes(fetch_pinned(EXPLAINER_REF, name, digest))
+    argv = sys.argv
+    # In-process so the script can read the Azure key from Colab Secrets.
+    sys.argv = [str(scripts/'render_explainer.py'), str(project), str(folder/'out')]
+    try: runpy.run_path(str(scripts/'render_explainer.py'), run_name='__main__')
+    finally: sys.argv = argv
+    video, poster = folder/'01-shot.mp4', folder/'01-shot.png'
+    (folder/'out'/'project.mp4').rename(video)
+    duration = float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(video)],text=True))
+    subprocess.run(['ffmpeg','-v','error','-y','-ss',f'{duration*0.75:.2f}','-i',str(video),'-frames:v','1',str(poster)],check=True)
+    out = drive_folder(api, cache.root, output_name, create=True)
+    found = {}
+    for path, mime in ((video,'video/mp4'),(poster,'image/png'),(folder/'out'/'project-分镜.jpg','image/jpeg'),(folder/'out'/'project-验收记录.json','application/json')):
+        item = api.create(body={'name':path.name,'parents':[out]}, media_body=MediaFileUpload(str(path),mimetype=mime,resumable=True),
+                          fields='id,md5Checksum').execute(num_retries=3)
+        if item['md5Checksum'] != hashlib.md5(path.read_bytes()).hexdigest(): raise ValueError('Drive 回执校验失败')
+        found[path.name] = item
+    return found[video.name], found[poster.name]
+
+
+def render_waiting(queue_id, scope, kind='h3'):
     api = open_drive()
     cache = DriveModelCache(api, drive_cache_name, create=False)
-    url = 'https://raw.githubusercontent.com/forsakesoul/awesome-skills/1d144ced6b90e0b16e02d6bca6a6412d8ceb9d3e/colab-h3/scripts/render_colab.py'
-    runner = urllib.request.urlopen(url, timeout=45).read()
-    if hashlib.sha256(runner).hexdigest() != '97a0fe05133f31b6417ff61418b891f29f65b2bffd9ea6d6c30408ca7a3bc440':
-        raise ValueError('运行器校验失败')
+    if kind == 'h3':
+        url = 'https://raw.githubusercontent.com/forsakesoul/awesome-skills/1d144ced6b90e0b16e02d6bca6a6412d8ceb9d3e/colab-h3/scripts/render_colab.py'
+        runner = urllib.request.urlopen(url, timeout=45).read()
+        if hashlib.sha256(runner).hexdigest() != '97a0fe05133f31b6417ff61418b891f29f65b2bffd9ea6d6c30408ca7a3bc440':
+            raise ValueError('运行器校验失败')
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         query = f"'{queue_id}' in parents and trashed = false and appProperties has {{key='state' and value='queued'}}"
         jobs = api.list(q=query, orderBy='createdTime', fields='files(id,appProperties)', pageSize=50).execute()['files']
         for entry in jobs:
             fid, prop = entry['id'], entry['appProperties']
-            if prop.get('scope') != scope:
+            # A GPU runtime takes H3 shots, a CPU runtime takes explainers; neither claims the other's jobs.
+            if prop.get('scope') != scope or prop.get('kind', 'h3') != kind:
                 continue
             # A preallocated Drive ID gives exactly one worker the claim.
             try:
@@ -44,6 +95,13 @@ def render_waiting(queue_id, scope):
                     if sum(i.file_size for i in z.infolist()) > 20*1024**2: raise ValueError('素材过大')
                     job = json.loads(z.read('job.json'))
                     if job['id'] != prop['job'] or job['scope'] != scope: raise ValueError('任务归属不匹配')
+                    if kind == 'explainer':
+                        folder = Path('/content/h3-studio') / scope / job['id']
+                        folder.mkdir(parents=True, exist_ok=False)
+                        mp4, png = render_explainer_job(api, cache, z, folder, 'H3 '+scope+' '+job['id'])
+                        status('done', png=png['id'], mp4=mp4['id'], pngMD5=png['md5Checksum'], mp4MD5=mp4['md5Checksum'])
+                        deadline = time.monotonic()+120
+                        continue
                     graph = build_graph(json.loads(VIDEO_TEMPLATE),job)
                     folder = Path('/content/h3-studio') / scope / job['id']
                     folder.mkdir(parents=True, exist_ok=False)

@@ -5,6 +5,7 @@
 !workflow.py
 !worker.py
 !demo.py
+!explainer.py
 !test_workspaces.py
 !test_promo.py
 !LICENSE
