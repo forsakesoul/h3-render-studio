@@ -329,5 +329,20 @@
   "CPU · motion-use": "CPU · motion-use",
   "讲解片": "Explainer",
   "连接讲解片 Colab（CPU）": "Connect the explainer Colab (CPU)",
-  "讲解片由 explainer.py 从本机 motion-use 工程排队。笔记本选 CPU 高 RAM 运行时，在 Colab Secrets 中保存 AZURE_SPEECH_KEY，运行配置、Drive 连接和 Drive 支持单元后，复制下方代码到新单元并运行。空闲两分钟后停止监听。": "Explainers are queued from a local motion-use project with explainer.py. Use a high-RAM CPU runtime, store AZURE_SPEECH_KEY in Colab Secrets, run the configuration, Drive connection and Drive support cells, then paste the code below into a new cell and run it. The listener stops after two idle minutes."
+  "讲解片由 explainer.py 从本机 motion-use 工程排队。笔记本选 CPU 高 RAM 运行时，在 Colab Secrets 中保存 AZURE_SPEECH_KEY，运行配置、Drive 连接和 Drive 支持单元后，复制下方代码到新单元并运行。空闲两分钟后停止监听。": "Explainers are queued from a local motion-use project with explainer.py. Use a high-RAM CPU runtime, store AZURE_SPEECH_KEY in Colab Secrets, run the configuration, Drive connection and Drive support cells, then paste the code below into a new cell and run it. The listener stops after two idle minutes.",
+  "已检测到 google-colab-cli：可直接一键拉起无头 Colab 消费队列，权重与依赖全程留在云端，完成后自动释放运行时。": "google-colab-cli detected: launch a headless Colab worker with one click. Weights and dependencies stay in the cloud, and the runtime stops automatically when done.",
+  "CPU 高内存（推荐）": "High-RAM CPU (recommended)",
+  "高内存形状": "High-RAM shape",
+  "队列完成后自动释放运行时": "Release runtime automatically when done",
+  "一键启动 Colab": "Start Colab worker",
+  "运行中…": "Running…",
+  "停止并释放": "Stop & release",
+  "浏览器打开会话 ↗": "Open session in browser ↗",
+  "刷新状态": "Refresh status",
+  "空闲": "Idle",
+  "启动中": "Starting",
+  "停止中": "Stopping",
+  "已完成": "Done",
+  "Colab 余额与活动会话": "Colab compute units & active sessions",
+  "手动复制笔记本单元代码（备用）": "Manual notebook cell code (fallback)"
 }

@@ -270,3 +270,18 @@ img{display:block}
 .rail-help{display:grid;place-items:center;width:40px;height:40px;text-decoration:none;font-weight:650}
 
 .guide-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+
+.colab-cli{display:grid;gap:10px;margin:8px 0 12px}
+.colab-lead{margin:0;color:var(--mute);font-size:13px;line-height:1.5}
+.colab-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px}
+.colab-controls select{margin-left:6px;padding:4px 8px;border:1px solid var(--line2);border-radius:7px;background:var(--surface)}
+.colab-check{display:flex;align-items:center;gap:6px}
+.colab-acts{display:flex;flex-wrap:wrap;gap:8px}
+.colab-acts button{padding:7px 12px;border-radius:9px;background:var(--soft)}
+.colab-acts .primary{width:auto;height:auto;line-height:1.4;margin:0;background:var(--ink);color:#fff}
+.colab-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12.5px;color:var(--mute)}
+.colab-meta b{color:var(--ink)}
+.colab-err{color:#b42318;font-size:12.5px;margin:0}
+.colab-log{margin:0;padding:10px;border-radius:9px;background:#101820;color:#e5e7eb;font:12px/1.45 var(--mono);max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.colab-fold{border-top:1px solid var(--line);padding-top:8px}
+.colab-fold summary{cursor:pointer;font-size:13px;color:var(--mute)}

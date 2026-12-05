@@ -42,7 +42,7 @@ class Studio(unittest.TestCase):
                 self.assertTrue(next(i for i in shot['inputs'] if i['name']=='last_frame')['link'])
 
     def test_company_workspace_rejects_drive_actions(self):
-        for action in ('submit','sync','connect'):
+        for action in ('submit','sync','connect','colab_status','colab_start','colab_stop','colab_url'):
             with self.subTest(action=action), self.assertRaisesRegex(ValueError,'公司 Drive'):
                 agent.dispatch({'scope':'work','action':action})
 
@@ -425,6 +425,51 @@ class StudioV2(unittest.TestCase):
     def test_local_and_hosted_csp_allow_blob_images(self):
         self.assertIn("img-src 'self' data: blob:",(agent.HERE/'agent.py').read_text(encoding='utf-8'))
         self.assertIn("img-src 'self' data: blob:",(agent.HERE/'web'/'vercel.json').read_text(encoding='utf-8'))
+
+    def test_colab_cli_actions_validate_inputs_and_dispatch(self):
+        import drive_cache
+        sec = Path(self.tmp.name) / 'tok'
+        sec.write_text('short-lived-token', encoding='utf-8')
+        self.assertEqual(drive_cache.consume_secret_file(sec), 'short-lived-token')
+        self.assertFalse(sec.exists())
+
+        with self.assertRaisesRegex(ValueError, '未知的渲染类型'):
+            agent.dispatch({'scope': 'github', 'action': 'colab_start', 'kind': 'bad'})
+        with self.assertRaisesRegex(ValueError, '空闲超时无效'):
+            agent.dispatch({'scope': 'github', 'action': 'colab_start', 'kind': 'h3', 'idle_timeout': -1})
+        with patch.object(agent.drive, 'queue', return_value='q1'), \
+             patch.object(agent.drive, 'cache_id', return_value='c1'), \
+             patch.object(agent.colab_runner, 'start', return_value={'available': True, 'runs': {'h3': {'state': 'starting'}}}) as start, \
+             patch.object(agent.colab_runner, 'stop', return_value={'available': True, 'runs': {}}) as stop, \
+             patch.object(agent.colab_runner, 'url', return_value={'session': 'h3-studio-gpu', 'url': 'https://colab.research.google.com/#'}):
+            started = agent.dispatch({'scope': 'github', 'action': 'colab_start', 'kind': 'h3', 'gpu': 'L4', 'auto_stop': True})
+            self.assertEqual(started['runs']['h3']['state'], 'starting')
+            self.assertEqual(start.call_args.kwargs['gpu'], 'L4')
+            self.assertEqual(start.call_args.kwargs['queue_id'], 'q1')
+            self.assertEqual(start.call_args.kwargs['cache_id'], 'c1')
+            self.assertEqual(agent.dispatch({'scope': 'github', 'action': 'colab_stop', 'kind': 'h3'})['runs'], {})
+            stop.assert_called_once_with('h3')
+            self.assertEqual(agent.dispatch({'scope': 'github', 'action': 'colab_url', 'kind': 'h3'})['session'], 'h3-studio-gpu')
+
+    def test_explainer_cli_direct_run_marks_done_or_failed(self):
+        import explainer
+        project = Path(self.tmp.name) / 'film'
+        (project / 'composition').mkdir(parents=True)
+        (project / 'film.json').write_text(json.dumps({'name': '演示', 'formats': ['1920x1080'], 'shots': [{'id': 's1'}]}))
+        (project / 'composition' / 'draw.js').write_text('window.drawFrame = () => {};')
+
+        def fake_run(input_zip, dest_folder, **kw):
+            self.assertTrue(Path(input_zip).is_file())
+            (Path(dest_folder) / '01-shot.mp4').write_bytes(b'MP4')
+            (Path(dest_folder) / '01-shot.png').write_bytes(b'PNG')
+
+        with patch.object(explainer.runner, 'run_explainer_direct', side_effect=fake_run):
+            with patch('sys.argv', ['explainer.py', str(project), '--run']):
+                explainer.main()
+        jobs = agent.dispatch({'scope': 'github', 'action': 'list'})['jobs']
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]['state'], 'done')
+        self.assertEqual(jobs[0]['kind'], 'explainer')
 
 
 if __name__=='__main__':unittest.main()

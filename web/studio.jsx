@@ -1,6 +1,7 @@
 import {t} from './i18n';
 import React, {useEffect, useRef, useState} from 'react';
 import {BAD_RESPONSE, request, UNREACHABLE} from './connector';
+import ColabCliPanel from './ColabCliPanel';
 import Editor, {JobThumb} from './editor';
 import Library from './library';
 import ShotEditor from './ShotEditor';
@@ -105,14 +106,22 @@ export default function Studio({scope, online, initial, readOnly, changeScope, s
 
   async function connect() {
     const data = await request(scope, 'connect');
-    show({title: "连接当前工作区的 Colab", text: "在自己的 GPU 笔记本中运行配置、Drive 连接、模型目录、完整性、Drive 支持和视频模板定义单元。复制下方代码到新单元并运行。空闲两分钟后停止监听。",
-      code: data.code, notebook: data.notebook});
+    const text = "在自己的 GPU 笔记本中运行配置、Drive 连接、模型目录、完整性、Drive 支持和视频模板定义单元。复制下方代码到新单元并运行。空闲两分钟后停止监听。";
+    if (data.colab_cli) {
+      show({title: "连接当前工作区的 Colab", content: <ColabCliPanel scope={scope} kind="h3" text={text} code={data.code} notebook={data.notebook}/>});
+      return;
+    }
+    show({title: "连接当前工作区的 Colab", text, code: data.code, notebook: data.notebook});
   }
 
   async function connectExplainer() {
     const data = await request(scope, 'connect', {kind: 'explainer'});
-    show({title: "连接讲解片 Colab（CPU）", text: "讲解片由 explainer.py 从本机 motion-use 工程排队。笔记本选 CPU 高 RAM 运行时，在 Colab Secrets 中保存 AZURE_SPEECH_KEY，运行配置、Drive 连接和 Drive 支持单元后，复制下方代码到新单元并运行。空闲两分钟后停止监听。",
-      code: data.code, notebook: data.notebook});
+    const text = "讲解片由 explainer.py 从本机 motion-use 工程排队。笔记本选 CPU 高 RAM 运行时，在 Colab Secrets 中保存 AZURE_SPEECH_KEY，运行配置、Drive 连接和 Drive 支持单元后，复制下方代码到新单元并运行。空闲两分钟后停止监听。";
+    if (data.colab_cli) {
+      show({title: "连接讲解片 Colab（CPU）", content: <ColabCliPanel scope={scope} kind="explainer" text={text} code={data.code} notebook={data.notebook}/>});
+      return;
+    }
+    show({title: "连接讲解片 Colab（CPU）", text, code: data.code, notebook: data.notebook});
   }
 
   async function submit(id) {

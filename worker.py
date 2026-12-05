@@ -26,7 +26,31 @@ def fetch_pinned(ref, name, digest):
     return data
 
 
-def render_explainer_job(api, cache, z, folder, output_name):
+def _ensure_drive_support(cache_id=None, token_file=None):
+    """Initialize Drive helpers from drive_cache.py when running headless via google-colab-cli."""
+    g = globals()
+    if all(name in g for name in ('open_drive', 'DriveModelCache', 'drive_folder', 'drive_find', 'MODELS')):
+        return
+    import sys
+    for candidate in ('/content/h3-studio-runner', str(Path(__file__).resolve().parent) if '__file__' in g else ''):
+        if candidate and candidate not in sys.path and Path(candidate).is_dir():
+            sys.path.insert(0, candidate)
+    import drive_cache
+    api = drive_cache.open_drive_from_token(token_file=token_file)
+
+    class _BoundCache(drive_cache.DriveModelCache):
+        def __init__(self, api_arg, name=drive_cache.DEFAULT_CACHE_NAME, create=False):
+            super().__init__(api_arg, name=name, create=create, root_id=cache_id)
+
+    g['open_drive'] = lambda: api
+    g['DriveModelCache'] = _BoundCache
+    g['drive_folder'] = drive_cache.drive_folder
+    g['drive_find'] = drive_cache.drive_find
+    g['MODELS'] = drive_cache.MODELS
+    g['drive_cache_name'] = drive_cache.DEFAULT_CACHE_NAME
+
+
+def render_explainer_job(api, cache, z, folder, output_name, azure_key=None):
     """CPU path: unpack the motion-use project, render it with the pinned scripts, archive MP4 + cover."""
     import subprocess, sys
     from googleapiclient.http import MediaFileUpload
@@ -41,11 +65,27 @@ def render_explainer_job(api, cache, z, folder, output_name):
     scripts.mkdir()
     for name, digest in EXPLAINER_SCRIPTS.items():
         (scripts/name).write_bytes(fetch_pinned(EXPLAINER_REF, name, digest))
+    orig_ud_get = None
+    if azure_key:
+        try:
+            import google.colab.userdata as _ud
+            orig_ud_get = _ud.get
+            _ud.get = lambda k, _k=azure_key, _o=orig_ud_get: _k if k == 'AZURE_SPEECH_KEY' else _o(k)
+        except Exception:
+            import types
+            fake_ud = types.SimpleNamespace(get=lambda k, _k=azure_key: _k if k == 'AZURE_SPEECH_KEY' else None)
+            sys.modules.setdefault('google', types.ModuleType('google'))
+            gc = sys.modules.setdefault('google.colab', types.ModuleType('google.colab'))
+            gc.userdata = fake_ud
     argv = sys.argv
-    # In-process so the script can read the Azure key from Colab Secrets.
+    # In-process so the script can read the Azure key from Colab Secrets or headless override.
     sys.argv = [str(scripts/'render_explainer.py'), str(project), str(folder/'out')]
     try: runpy.run_path(str(scripts/'render_explainer.py'), run_name='__main__')
-    finally: sys.argv = argv
+    finally:
+        sys.argv = argv
+        if orig_ud_get is not None:
+            import google.colab.userdata as _ud
+            _ud.get = orig_ud_get
     video, poster = folder/'01-shot.mp4', folder/'01-shot.png'
     (folder/'out'/'project.mp4').rename(video)
     duration = float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(video)],text=True))
@@ -60,7 +100,12 @@ def render_explainer_job(api, cache, z, folder, output_name):
     return found[video.name], found[poster.name]
 
 
-def render_waiting(queue_id, scope, kind='h3'):
+def render_waiting(queue_id, scope, kind='h3', idle_timeout=120, cache_id=None, token_file=None, azure_key_file=None):
+    _ensure_drive_support(cache_id=cache_id, token_file=token_file)
+    azure_key = None
+    if azure_key_file and Path(azure_key_file).is_file():
+        azure_key = Path(azure_key_file).read_text(encoding='utf-8').strip()
+        Path(azure_key_file).unlink(missing_ok=True)
     api = open_drive()
     cache = DriveModelCache(api, drive_cache_name, create=False)
     if kind == 'h3':
@@ -68,8 +113,8 @@ def render_waiting(queue_id, scope, kind='h3'):
         runner = urllib.request.urlopen(url, timeout=45).read()
         if hashlib.sha256(runner).hexdigest() != '97a0fe05133f31b6417ff61418b891f29f65b2bffd9ea6d6c30408ca7a3bc440':
             raise ValueError('运行器校验失败')
-    deadline = time.monotonic() + 120
-    while time.monotonic() < deadline:
+    deadline = time.monotonic() + max(0, int(idle_timeout))
+    while True:
         query = f"'{queue_id}' in parents and trashed = false and appProperties has {{key='state' and value='queued'}}"
         jobs = api.list(q=query, orderBy='createdTime', fields='files(id,appProperties)', pageSize=50).execute()['files']
         for entry in jobs:
@@ -98,9 +143,9 @@ def render_waiting(queue_id, scope, kind='h3'):
                     if kind == 'explainer':
                         folder = Path('/content/h3-studio') / scope / job['id']
                         folder.mkdir(parents=True, exist_ok=False)
-                        mp4, png = render_explainer_job(api, cache, z, folder, 'H3 '+scope+' '+job['id'])
+                        mp4, png = render_explainer_job(api, cache, z, folder, 'H3 '+scope+' '+job['id'], azure_key=azure_key)
                         status('done', png=png['id'], mp4=mp4['id'], pngMD5=png['md5Checksum'], mp4MD5=mp4['md5Checksum'])
-                        deadline = time.monotonic()+120
+                        deadline = time.monotonic() + max(0, int(idle_timeout))
                         continue
                     graph = build_graph(json.loads(VIDEO_TEMPLATE),job)
                     folder = Path('/content/h3-studio') / scope / job['id']
@@ -126,6 +171,8 @@ def render_waiting(queue_id, scope, kind='h3'):
             except (Exception,KeyboardInterrupt) as exc:
                 status('failed',reason=type(exc).__name__)
                 raise
-            deadline = time.monotonic()+120
+            deadline = time.monotonic() + max(0, int(idle_timeout))
+        if time.monotonic() >= deadline:
+            break
         time.sleep(8)
     print('队列空闲，已停止监听。若这是专用 GPU，请在 Colab 中释放运行时。 / Queue idle. Listener stopped. Release dedicated GPU runtimes in Colab.')
