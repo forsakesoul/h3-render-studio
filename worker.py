@@ -11,12 +11,18 @@ from googleapiclient.errors import HttpError
 from PIL import Image
 
 
-EXPLAINER_REF = '1cc29dd3dc64bcbe3227b0bd20e8710285114df1'
+EXPLAINER_REF = 'd7bb486f703fdc2f79ca295d3d59a2f13eacf869'
 EXPLAINER_SCRIPTS = {
-    'render_explainer.py': '06308bc12ebe1d6f987a743920dd085d5688aba3aaf3d844a55a5c593bfb85dc',
+    'render_explainer.py': '7bcfead70bf9a42ea4879736efa688863e8c6fcd74f6752d90b36ef94f66515e',
     'finish_video.py': '6e1e3aeb9417b146d820dc0a9c698081fc925994803d04ba7bb2cb0d11edcfac',
     'storyboard.py': 'fc1c2b6fefbc3946ef7b94444f07daca33f6ac8d39c6e6c9fb68143eea7bf5e1',
 }
+
+
+def failure_reason(exc):
+    """First line of the error, capped to fit one Drive appProperty (124 bytes incl. key)."""
+    text = (str(exc).strip().splitlines() or [type(exc).__name__])[0]
+    return text.encode()[:110].decode(errors='ignore')
 
 
 def fetch_pinned(ref, name, digest):
@@ -106,6 +112,13 @@ def render_waiting(queue_id, scope, kind='h3', idle_timeout=120, cache_id=None, 
     if azure_key_file and Path(azure_key_file).is_file():
         azure_key = Path(azure_key_file).read_text(encoding='utf-8').strip()
         Path(azure_key_file).unlink(missing_ok=True)
+    if kind == 'explainer' and azure_key is None:
+        # Secrets only resolve while the notebook UI is attached; a long listener outlives that.
+        try:
+            from google.colab import userdata
+            azure_key = userdata.get('AZURE_SPEECH_KEY')
+        except Exception:
+            pass  # projects that ship narration clips need no key
     api = open_drive()
     cache = DriveModelCache(api, drive_cache_name, create=False)
     if kind == 'h3':
@@ -169,7 +182,7 @@ def render_waiting(queue_id, scope, kind='h3', idle_timeout=120, cache_id=None, 
                 mp4 = drive_find(api, out, video.name)
                 status('done', png=png['id'], mp4=mp4['id'], pngMD5=png['md5Checksum'], mp4MD5=mp4['md5Checksum'])
             except (Exception,KeyboardInterrupt) as exc:
-                status('failed',reason=type(exc).__name__)
+                status('failed',reason=failure_reason(exc))
                 raise
             deadline = time.monotonic() + max(0, int(idle_timeout))
         if time.monotonic() >= deadline:
