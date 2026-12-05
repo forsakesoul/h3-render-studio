@@ -26,6 +26,7 @@ from urllib.request import Request, urlopen
 from PIL import Image
 from workflow import InputError, build_graph
 from promo import Refused, render_promo, probe_source
+from colab_runner import runner as colab_runner
 
 HERE = Path(__file__).resolve().parent
 CONFIG = Path.home()/'.config/colab-h3'
@@ -134,7 +135,7 @@ def create_explainer(scope,project,title=''):
 class Drive:
     token=''
     expires=0
-    def request(self,path,method='GET',body=None,ctype='application/json',binary=False):
+    def access_token(self):
         if time.time()>=self.expires:
             cfg=json.loads((CONFIG/'config.json').read_text())['keychain']
             cmd=['security','find-generic-password','-s',cfg['service'],'-a',cfg['account'],'-w']
@@ -146,14 +147,20 @@ class Drive:
             req=Request('https://oauth2.googleapis.com/token',data=urlencode(form).encode())
             with urlopen(req, timeout=25) as response: auth=json.load(response)
             self.token=auth['access_token'];self.expires=time.time()+int(auth['expires_in'])-90
+        return self.token
+    def cache_id(self):
+        cache=json.loads((CONFIG/'config.json').read_text())['drive_cache_url'].rstrip('/').split('/')[-1]
+        if not re.fullmatch(r'[\w-]+',cache): raise Refused('Drive 缓存目录配置无效')
+        return cache
+    def request(self,path,method='GET',body=None,ctype='application/json',binary=False):
+        token=self.access_token()
         data=json.dumps(body).encode() if isinstance(body,dict) else body
         req=Request('https://www.googleapis.com/'+path,data=data,method=method,
-                    headers={'Authorization':'Bearer '+self.token,'Content-Type':ctype})
+                    headers={'Authorization':'Bearer '+token,'Content-Type':ctype})
         with urlopen(req,timeout=90) as response: raw=response.read()
         return raw if binary else json.loads(raw)
     def queue(self,scope):
-        cache=json.loads((CONFIG/'config.json').read_text())['drive_cache_url'].split('/')[-1]
-        if not re.fullmatch(r'[\w-]+',cache): raise Refused('Drive 缓存目录配置无效')
+        cache=self.cache_id()
         name='H3 Studio '+scope
         q=f"'{cache}' in parents and name='{name}' and trashed=false and mimeType='application/vnd.google-apps.folder'"
         items=self.request('drive/v3/files?'+urlencode({'q':q,'fields':'files(id)'}))['files']
@@ -363,7 +370,7 @@ def open_media(data):
 
 def dispatch(data):
     scope=data['scope']; root=local_root(scope);action=data['action']
-    if scope!='github' and action in ('submit','connect','sync'):
+    if scope!='github' and action in ('submit','connect','sync','colab_status','colab_start','colab_stop','colab_url'):
         raise Refused('工作中素材仅在本机保存，尚未配置公司 Drive')
     if action=='list':
         rows=[]
@@ -378,14 +385,39 @@ def dispatch(data):
             except (OSError,ValueError): continue
             rows.append(row)
         return {'path':'~/'+str(root.relative_to(Path.home())), 'jobs':sorted(rows,key=lambda x:x['created'],reverse=True),
-                'features':['compose','media','probe','shutdown']}
+                'features':['compose','media','probe','shutdown'], 'colab_cli':colab_runner.available()}
     if action=='save':return create(scope,data)
+    if action=='colab_status':
+        return colab_runner.status(query_remote=bool(data.get('remote',True)))
+    if action=='colab_start':
+        kind=data.get('kind','h3')
+        if kind not in ('h3','explainer'): raise Refused('未知的渲染类型')
+        idle_timeout=data.get('idle_timeout',25)
+        if type(idle_timeout) is not int or not 0<=idle_timeout<=600: raise Refused('空闲超时无效')
+        queue=drive.queue(scope)
+        cache_id=drive.cache_id()
+        return colab_runner.start(
+            kind,
+            queue_id=queue,
+            cache_id=cache_id,
+            access_token_fn=drive.access_token,
+            scope=scope,
+            gpu=data.get('gpu','T4'),
+            high_mem=data.get('high_mem',None),
+            auto_stop=bool(data.get('auto_stop',True)),
+            idle_timeout=idle_timeout,
+            azure_key=os.environ.get('AZURE_SPEECH_KEY','').strip() if kind=='explainer' else '',
+        )
+    if action=='colab_stop':
+        return colab_runner.stop(data.get('kind','h3'))
+    if action=='colab_url':
+        return colab_runner.url(data.get('kind','h3'))
     if action=='connect':
         kind=data.get('kind','h3')
         if kind not in ('h3','explainer'): raise Refused('未知的渲染类型')
         queue=drive.queue(scope)
         source=(HERE/'workflow.py').read_text()+'\n'+(HERE/'worker.py').read_text()+'\nrender_waiting('+repr(queue)+','+repr(scope)+','+repr(kind)+')'
-        return {'code':source,'notebook':json.loads((CONFIG/'config.json').read_text())['notebook_url']}
+        return {'code':source,'notebook':json.loads((CONFIG/'config.json').read_text())['notebook_url'],'colab_cli':colab_runner.available()}
     _ident(data.get('id'),'任务 ID 无效')
     if action in ('promo','compose'):
         if not promo_slot.acquire(blocking=False): raise Refused('另一条短片正在渲染，请稍后再试')
@@ -545,7 +577,7 @@ class Handler(BaseHTTPRequestHandler):
                     traceback.print_exc()
                     if video: video.close()
                     return self.reply(400,{'error':PROMO_OPEN_FAILED if action=='promo' else MEDIA_FAILED})
-            elif action in ('compose','probe'): result=dispatch(data)
+            elif action in ('compose','probe','colab_status','colab_start','colab_stop','colab_url'): result=dispatch(data)
             else:
                 with lock: result=dispatch(data)
         except HTTPError as e:return self.reply(502,{'error':'Google API 返回 HTTP '+str(e.code)})

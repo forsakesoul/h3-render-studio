@@ -51,7 +51,12 @@ flowchart LR
 
 ### 讲解片（motion-use · Colab CPU）
 
-本机已有 [motion-use](https://github.com/leeguooooo/motion-use) 工程时，运行 `/usr/bin/python3 explainer.py <工程目录> --submit`，工程会进入「工作外」的 Drive 队列。在设置菜单点「连接讲解片 Colab」，用 CPU 高 RAM 运行时执行给出的单元：笔记本从 Colab Secrets 读取 `AZURE_SPEECH_KEY` 配音，渲染后做线性响度处理（避免旁白杂音）、两遍编码到约 5 MB，回传成片和封面。完成后点「同步结果」，讲解片和 H3 镜头一样可以预览和下载。渲染脚本固定在 awesome-skills 的指定 commit，并校验 SHA-256。
+本机已有 [motion-use](https://github.com/leeguooooo/motion-use) 工程时，有两种云端渲染方式：
+
+- **一键 CLI 直跑（推荐，已安装 `google-colab-cli`）**：运行 `/usr/bin/python3 explainer.py <工程目录> --run`。脚本自动申请 Colab CPU 高 RAM 运行时，在云端安装依赖并渲染、线性响度处理、两遍压制到约 5 MB，完成后把成片、封面、分镜图和验收记录拉回「工作外」任务目录，并自动释放 Colab 运行时。
+- **Drive 队列模式**：运行 `/usr/bin/python3 explainer.py <工程目录> --submit` 推入「工作外」Drive 队列，在工作台设置菜单点「连接讲解片 Colab」一键启动（检测到 `google-colab-cli` 时）或复制单元到笔记本运行。完成后点「同步结果」即可预览与下载。
+
+H3 视频同样支持在检测到 `google-colab-cli` 时从「设置 → 连接 Colab」一键启动/查看日志/释放运行时（40 GB 模型权重与 ComfyUI 依赖全程留在云端 Drive ↔ Colab 之间，不经本机带宽），同时折叠保留手动复制笔记本单元代码作为备用。
 
 ## 快速开始
 

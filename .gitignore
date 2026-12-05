@@ -112,3 +112,6 @@
 !release/h3-studio/connector/launcher.applescript
 !release/h3-studio/connector/runtime.zsh
 !web/referenceFrame.js
+!drive_cache.py
+!colab_runner.py
+!web/ColabCliPanel.jsx
