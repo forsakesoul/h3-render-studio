@@ -91,7 +91,7 @@ class Studio(unittest.TestCase):
         def request(path,method='GET',body=None,*a,**kw):
             calls.append(body)
             return {'ids':['r','c']} if 'generateIds' in path else {'files':[{'id':'q'}]} if 'files?' in path else {}
-        with patch.object(agent.drive,'request',side_effect=request):
+        with patch.object(agent.drive,'request',side_effect=request),patch.object(agent.drive,'queue',return_value='q'):
             self.assertEqual(agent.submit(folder,m)['state'],'queued')
         self.assertIn(b'"kind": "explainer"',calls[-1])
         with self.assertRaises(ValueError):agent.dispatch(dict(scope='github',action='connect',kind='gpu'))
