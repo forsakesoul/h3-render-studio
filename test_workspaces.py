@@ -472,4 +472,19 @@ class StudioV2(unittest.TestCase):
         self.assertEqual(jobs[0]['kind'], 'explainer')
 
 
+class Worker(unittest.TestCase):
+    def test_failure_reason_keeps_first_line_within_drive_property_limit(self):
+        import sys, types
+        from unittest import mock
+        errors=types.ModuleType('googleapiclient.errors');errors.HttpError=Exception
+        with mock.patch.dict(sys.modules,{'googleapiclient':types.ModuleType('googleapiclient'),'googleapiclient.errors':errors}):
+            sys.modules.pop('worker',None)
+            import worker
+        self.assertEqual(worker.failure_reason(ValueError('输入包过大')),'输入包过大')
+        reason=worker.failure_reason(RuntimeError('voiceover failed: error '+'超窗'*60+'\n逐段配音进度'))
+        self.assertTrue(reason.startswith('voiceover failed: error'))
+        self.assertLessEqual(len(reason.encode()),110);self.assertNotIn('逐段',reason)
+        self.assertEqual(worker.failure_reason(KeyboardInterrupt()),'KeyboardInterrupt')
+
+
 if __name__=='__main__':unittest.main()
