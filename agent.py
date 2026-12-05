@@ -100,6 +100,37 @@ def create(scope,data):
     return meta
 
 
+EXPLAINER_SKIP={'out','review','node_modules','.git'}
+FORMAT=re.compile(r'[1-9][0-9]{2,3}x[1-9][0-9]{2,3}')
+
+
+def create_explainer(scope,project,title=''):
+    """A motion-use project packed as a queue job; Colab renders it on CPU and returns 01-shot.mp4/.png."""
+    project=Path(project).resolve()
+    film=json.loads((project/'film.json').read_text())
+    if not isinstance(film.get('shots'),list) or not film['shots']: raise Refused('film.json 没有镜头')
+    size=(film.get('formats') or ['1920x1080'])[0]
+    if not isinstance(size,str) or not FORMAT.fullmatch(size): raise Refused('film.json 的画幅无效')
+    title=(title or film.get('name') or project.name).strip()
+    if not title: raise Refused('请填写讲解片标题')
+    files=[f for f in sorted(project.rglob('*')) if f.is_file() and not f.is_symlink()
+           and not any(p.startswith('.') or p in EXPLAINER_SKIP for p in f.relative_to(project).parts)]
+    if sum(f.stat().st_size for f in files)>20*1024**2: raise Refused('讲解片工程超过 20 MiB')
+    meta={'id':uuid.uuid4().hex,'kind':'explainer','scope':scope,'prompt':title,'size':size,
+          'created':int(time.time()),'state':'draft'}
+    root=local_root(scope);root.mkdir(exist_ok=True,parents=True)
+    stage=root/('.'+meta['id']);stage.mkdir(mode=0o700)
+    try:
+        save(meta,stage)
+        with zipfile.ZipFile(stage/'input.zip','x',zipfile.ZIP_DEFLATED) as z:
+            z.write(stage/'job.json','job.json')
+            for f in files: z.write(f,'project/'+f.relative_to(project).as_posix())
+        stage.rename(root/meta['id'])
+    finally:
+        if stage.exists(): shutil.rmtree(stage)
+    return meta
+
+
 class Drive:
     token=''
     expires=0
@@ -140,7 +171,8 @@ def submit(folder,m):
         ids=drive.request('drive/v3/files/generateIds?count=2')['ids']
         m.update(remote=ids[0],claim=ids[1],queue=drive.queue(m['scope']));save(m,folder)
     header={'id':m['remote'],'name':m['id']+'.zip','parents':[m['queue']],
-            'appProperties':{'state':'queued','scope':m['scope'],'claim':m['claim'],'job':m['id'],'digest':hashlib.sha256(data).hexdigest()}}
+            'appProperties':{'state':'queued','scope':m['scope'],'claim':m['claim'],'job':m['id'],'digest':hashlib.sha256(data).hexdigest(),
+                             'kind':m.get('kind','h3')}}
     boundary=uuid.uuid4().hex
     parts=[b'Content-Type: application/json\r\n\r\n'+json.dumps(header).encode(),b'Content-Type: application/zip\r\n\r\n'+data]
     sep=b'--'+boundary.encode()
@@ -349,8 +381,10 @@ def dispatch(data):
                 'features':['compose','media','probe','shutdown']}
     if action=='save':return create(scope,data)
     if action=='connect':
+        kind=data.get('kind','h3')
+        if kind not in ('h3','explainer'): raise Refused('未知的渲染类型')
         queue=drive.queue(scope)
-        source=(HERE/'workflow.py').read_text()+'\n'+(HERE/'worker.py').read_text()+'\nrender_waiting('+repr(queue)+','+repr(scope)+')'
+        source=(HERE/'workflow.py').read_text()+'\n'+(HERE/'worker.py').read_text()+'\nrender_waiting('+repr(queue)+','+repr(scope)+','+repr(kind)+')'
         return {'code':source,'notebook':json.loads((CONFIG/'config.json').read_text())['notebook_url']}
     _ident(data.get('id'),'任务 ID 无效')
     if action in ('promo','compose'):

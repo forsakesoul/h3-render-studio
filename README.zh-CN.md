@@ -49,6 +49,10 @@ flowchart LR
 - 本机连接器 `agent.py` 监听 `127.0.0.1:18766`，负责读写本机工作区、调用本机合成，并代理与 Google Drive 的同步。
 - 远程渲染在用户自己的 Colab GPU 笔记本中进行：笔记本运行 [ComfyUI](https://github.com/Comfy-Org/ComfyUI)，任务和结果经 Drive 队列同步。
 
+### 讲解片（motion-use · Colab CPU）
+
+本机已有 [motion-use](https://github.com/leeguooooo/motion-use) 工程时，运行 `/usr/bin/python3 explainer.py <工程目录> --submit`，工程会进入「工作外」的 Drive 队列。在设置菜单点「连接讲解片 Colab」，用 CPU 高 RAM 运行时执行给出的单元：笔记本从 Colab Secrets 读取 `AZURE_SPEECH_KEY` 配音，渲染后做线性响度处理（避免旁白杂音）、两遍编码到约 5 MB，回传成片和封面。完成后点「同步结果」，讲解片和 H3 镜头一样可以预览和下载。渲染脚本固定在 awesome-skills 的指定 commit，并校验 SHA-256。
+
 ## 快速开始
 
 1. [下载 macOS 连接器](https://github.com/forsakesoul/h3-render-studio/releases/latest/download/H3-Studio-macOS.zip)，解压后把 **H3 Studio Launcher** 拖入「应用程序」，双击打开。

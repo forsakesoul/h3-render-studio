@@ -76,6 +76,26 @@ class Studio(unittest.TestCase):
         with self.assertRaises(ValueError):agent.local_root('../github')
         self.assertFalse(agent.local_root('github').exists())
 
+    def test_explainer_packs_project_and_queues_with_kind(self):
+        project=Path(self.tmp.name)/'film'
+        (project/'composition').mkdir(parents=True);(project/'out').mkdir();(project/'.motion-use-asr').mkdir()
+        (project/'film.json').write_text(json.dumps({'name':'讲解','formats':['3840x2160'],'shots':[{'id':'a'}]}))
+        (project/'composition'/'draw.js').write_text('x');(project/'out'/'big.mp4').write_text('x');(project/'.motion-use-asr'/'c').write_text('x')
+        m=agent.create_explainer('github',project)
+        self.assertEqual((m['kind'],m['prompt'],m['size'],m['state']),('explainer','讲解','3840x2160','draft'))
+        folder=agent.local_root('github')/m['id']
+        with zipfile.ZipFile(folder/'input.zip') as z:
+            self.assertEqual(set(z.namelist()),{'job.json','project/film.json','project/composition/draw.js'})
+        self.assertEqual([m['id']],[j['id'] for j in agent.dispatch(dict(scope='github',action='list'))['jobs']])
+        calls=[]
+        def request(path,method='GET',body=None,*a,**kw):
+            calls.append(body)
+            return {'ids':['r','c']} if 'generateIds' in path else {'files':[{'id':'q'}]} if 'files?' in path else {}
+        with patch.object(agent.drive,'request',side_effect=request),patch.object(agent.drive,'queue',return_value='q'):
+            self.assertEqual(agent.submit(folder,m)['state'],'queued')
+        self.assertIn(b'"kind": "explainer"',calls[-1])
+        with self.assertRaises(ValueError):agent.dispatch(dict(scope='github',action='connect',kind='gpu'))
+
     def test_sync_requires_matching_checksums(self):
         m=agent.create('github',self.data);folder=agent.local_root('github')/m['id']
         m.update(remote='id',state='running');agent.save(m,folder)

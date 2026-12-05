@@ -324,5 +324,10 @@
   "工作中：样例和素材只保存在本机": "Work: samples and media stay on this Mac.",
   "第一次使用": "First time",
   "只读预览：连接本机后可新建、保存和生成。": "Read-only preview: connect this Mac to create, save and render.",
-  "镜头会先保存在这台 Mac，连接后即可新建。": "Shots are saved on this Mac. Connect to create one."
+  "镜头会先保存在这台 Mac，连接后即可新建。": "Shots are saved on this Mac. Connect to create one.",
+  "连接讲解片 Colab": "Connect explainer Colab",
+  "CPU · motion-use": "CPU · motion-use",
+  "讲解片": "Explainer",
+  "连接讲解片 Colab（CPU）": "Connect the explainer Colab (CPU)",
+  "讲解片由 explainer.py 从本机 motion-use 工程排队。笔记本选 CPU 高 RAM 运行时，在 Colab Secrets 中保存 AZURE_SPEECH_KEY，运行配置、Drive 连接和 Drive 支持单元后，复制下方代码到新单元并运行。空闲两分钟后停止监听。": "Explainers are queued from a local motion-use project with explainer.py. Use a high-RAM CPU runtime, store AZURE_SPEECH_KEY in Colab Secrets, run the configuration, Drive connection and Drive support cells, then paste the code below into a new cell and run it. The listener stops after two idle minutes."
 }
