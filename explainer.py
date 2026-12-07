@@ -39,6 +39,8 @@ def main():
     ap.add_argument('--no-high-mem', action='store_true', help='use standard CPU instead of high-RAM CPU with --run')
     ap.add_argument('--target-mb', type=float, default=5.0, help='target MP4 size in MB with --run')
     ap.add_argument('--region', default='japanwest', help='Azure Speech region if voiceover is synthesized in Colab')
+    ap.add_argument('--tts', choices=('auto', 'kokoro', 'azure'), default='auto', help='TTS backend when voiceover is missing (default: auto -> Azure if key set, else Kokoro-82M)')
+    ap.add_argument('--tts-voice', default='zm_yunxi', help='Kokoro voice id when --tts uses kokoro (default: zm_yunxi)')
     ap.add_argument('--keep', action='store_true', help='keep Colab session alive after --run')
     a = ap.parse_args()
     if a.submit and a.run:
@@ -52,13 +54,16 @@ def main():
         meta['state'] = 'running'
         agent.save(meta, folder)
         try:
+            az_key = os.environ.get('AZURE_SPEECH_KEY', '').strip() if (_narration_missing(a.project) and a.tts in ('auto', 'azure')) else ''
             runner.run_explainer_direct(
                 folder / 'input.zip',
                 folder,
                 target_mb=a.target_mb,
                 region=a.region,
                 high_mem=not a.no_high_mem,
-                azure_key=os.environ.get('AZURE_SPEECH_KEY', '').strip() if _narration_missing(a.project) else '',
+                azure_key=az_key,
+                tts=a.tts,
+                tts_voice=a.tts_voice,
                 keep=a.keep,
             )
             meta['state'] = 'done'

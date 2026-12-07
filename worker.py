@@ -11,9 +11,10 @@ from googleapiclient.errors import HttpError
 from PIL import Image
 
 
-EXPLAINER_REF = 'd7bb486f703fdc2f79ca295d3d59a2f13eacf869'
+EXPLAINER_REF = 'be90aa6f3ed5a77f33fb04a5e505f76bb9b8b9cc'
 EXPLAINER_SCRIPTS = {
-    'render_explainer.py': '7bcfead70bf9a42ea4879736efa688863e8c6fcd74f6752d90b36ef94f66515e',
+    'render_explainer.py': '4393c4b1158b5a9847f4a19c5047f856c7136192bba8c64959185a2297531724',
+    'tts_kokoro.py': 'b51b925eb3c4580ce2baa29b811e9683e67be10992b2452438715d4284c7e86d',
     'finish_video.py': '6e1e3aeb9417b146d820dc0a9c698081fc925994803d04ba7bb2cb0d11edcfac',
     'storyboard.py': 'fc1c2b6fefbc3946ef7b94444f07daca33f6ac8d39c6e6c9fb68143eea7bf5e1',
 }

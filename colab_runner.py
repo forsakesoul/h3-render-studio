@@ -338,6 +338,8 @@ ns["render_waiting"](
         region="japanwest",
         high_mem=True,
         azure_key="",
+        tts="auto",
+        tts_voice="zm_yunxi",
         keep=False,
         session="h3-studio-explainer",
     ):
@@ -351,7 +353,8 @@ ns["render_waiting"](
         zip_sha = hashlib.sha256(input_zip.read_bytes()).hexdigest()
         run_id = uuid.uuid4().hex[:10]
         remote_root = f"/content/h3-explainer-direct-{run_id}"
-        remote_az = f"/content/.h3-studio-az-{run_id}" if azure_key else None
+        effective_azure = azure_key if tts in ("auto", "azure") else ""
+        remote_az = f"/content/.h3-studio-az-{run_id}" if effective_azure else None
 
         sess_out = self._run(["sessions"], check=False, timeout=30).stdout
         if not _session_present(sess_out, session):
@@ -368,7 +371,7 @@ ns["render_waiting"](
             )
             self._run(["upload", "-s", session, str(input_zip), f"{remote_root}/input.zip"], timeout=180)
             if remote_az:
-                self._upload_secret(session, azure_key, remote_az)
+                self._upload_secret(session, effective_azure, remote_az)
 
             code = f"""
 import hashlib, os, runpy, subprocess, sys, urllib.request, zipfile
@@ -416,7 +419,15 @@ if az_key:
         gc.userdata = fake_ud
 
 argv = sys.argv
-sys.argv = [str(scripts / "render_explainer.py"), str(project), str(out), "--target-mb", {str(target_mb)!r}, "--region", {region!r}]
+sys.argv = [
+    str(scripts / "render_explainer.py"),
+    str(project),
+    str(out),
+    "--target-mb", {str(target_mb)!r},
+    "--region", {region!r},
+    "--tts", {tts!r},
+    "--tts-voice", {tts_voice!r},
+]
 try:
     runpy.run_path(str(scripts / "render_explainer.py"), run_name="__main__")
 finally:
