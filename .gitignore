@@ -13,6 +13,8 @@
 !template.json
 !config.example.json
 !使用说明.md
+!docs/guide.md
+!docs/guide.zh-CN.md
 !打开工作台.command
 !安装浏览器启动器.command
 !web/
