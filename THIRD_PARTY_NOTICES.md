@@ -52,7 +52,7 @@ OpenAI 使用条款的「内容所有权」说明，在法律允许的范围内�
 | Google Colab 与 Google Drive API | 远程渲染队列与结果同步 | 不适用 | Google | 以 Google 服务条款为准 | 否 | 否 |
 | ComfyUI | 在 Colab 中运行 H3 工作流 | 不适用（由 Colab 笔记本安装） | https://github.com/Comfy-Org/ComfyUI | GPL-3.0（GitHub 仓库许可证，已核实） | 否 | 否 |
 | MiniMax H3 模型与权重 | 镜头生成模型，由用户 Drive 中的权重使用 | 不适用 | Hugging Face `MiniMaxAI/MiniMax-H3` | 以模型发布方条款为准（https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE，本次未核实条款内容） | 否 | 否 |
-| 个人 fork 的准备笔记本与 colab-h3 运行器 | 仅在使用说明中作为链接引用，不随仓库分发 | 见使用说明中的固定链接 | GitHub Gist 与 awesome-skills：https://gist.github.com/forsakesoul/5b6d38a8fd1d281e547c6d1976ce23ac（个人 fork 准备笔记本）；https://gist.github.com/lencx/46cc7be77b89ea1d4667b18938b432e3（上游原文）；https://github.com/forsakesoul/awesome-skills（colab-h3 固定版本运行器） | 未核实 | 否 | 否 |
+| 个人 fork 的准备笔记本与 colab-h3 运行器 | 仅在使用指南中作为链接引用，不随仓库分发 | 见使用指南中的固定链接 | GitHub Gist 与 awesome-skills：https://gist.github.com/forsakesoul/5b6d38a8fd1d281e547c6d1976ce23ac（个人 fork 准备笔记本）；https://gist.github.com/lencx/46cc7be77b89ea1d4667b18938b432e3（上游原文）；https://github.com/forsakesoul/awesome-skills（colab-h3 固定版本运行器） | 未核实 | 否 | 否 |
 
 ## Nakama 跨仓编组演示素材
 
@@ -60,4 +60,4 @@ OpenAI 使用条款的「内容所有权」说明，在法律允许的范围内�
 
 ## 英文介绍片
 
-英文介绍片使用本项目英文工作台的操作截图，画面中的镜头与文案为合成演示素材，开场渐变由 FFmpeg 生成。八段英语旁白使用 Microsoft Azure Speech 的 en-US-JennyNeural 标准音色合成。仓库随片提供用于重建的 WAV；语音的使用与再分发适用 Microsoft Azure 服务条款，本项目不对旁白另行授予 Apache-2.0 许可。[英文版制作与重建说明](examples/intro-en/README.md)
+英文介绍片使用本项目英文工作台的操作截图，画面中的镜头与文案为合成演示素材，开场渐变由 FFmpeg 生成。八段英语旁白使用 Microsoft Azure Speech 的 en-US-JennyNeural 标准音色合成。仓库随片提供用于重建的 WAV；语音的使用与再分发适用 Microsoft Azure 服务条款，本项目不对旁白另行授予 Apache-2.0 许可。[英文版制作与重建说明](https://github.com/forsakesoul/h3-render-studio/blob/main/examples/intro-en/README.md)
