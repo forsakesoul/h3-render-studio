@@ -9,12 +9,16 @@ out=${2:?Pass a new ZIP path}
 [[ ! -e "$out" ]]
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-git -C "$repo" archive "$ref" agent.py demo.py worker.py workflow.py promo.py template.json templates web LICENSE THIRD_PARTY_NOTICES.md config.example.json | tar -xf - -C "$stage"
+files=(agent.py demo.py worker.py workflow.py promo.py template.json config.example.json LICENSE THIRD_PARTY_NOTICES.md)
+for f in colab_runner.py drive_cache.py; do # v0.0.1 has neither
+  if git -C "$repo" cat-file -e "$ref:$f" 2>/dev/null; then files+=("$f"); fi
+done
+git -C "$repo" archive "$ref" "${files[@]}" templates web | tar -xf - -C "$stage"
 (cd "$stage/web" && npm ci --silent && npm run build)
 app="$stage/H3 Studio Launcher.app"
 osacompile -o "$app" "$src/launcher.applescript"
 res="$app/Contents/Resources"
-cp "$stage"/{agent.py,demo.py,worker.py,workflow.py,promo.py,template.json,config.example.json,LICENSE,THIRD_PARTY_NOTICES.md} "$res/"
+(cd "$stage" && cp "${files[@]}" "$res/")
 cp "$src/runtime.zsh" "$res/"
 cp -R "$stage/templates" "$res/"
 mkdir "$res/web"

@@ -21,6 +21,7 @@ from promo import Refused
 HERE = Path(__file__).resolve().parent
 SESSIONS = {"h3": "h3-studio-gpu", "explainer": "h3-studio-explainer"}
 VALID_GPUS = ("T4", "L4", "G4", "A100", "H100")
+UPLOAD_FILES = ("drive_cache.py", "workflow.py", "worker.py", "template.json")
 MAX_LOG_LINES = 160
 
 
@@ -201,7 +202,7 @@ class ColabRunner:
                 input_text=f"from pathlib import Path\nPath({remote_dir!r}).mkdir(parents=True, exist_ok=True)\n",
                 timeout=90,
             )
-            for fname in ("drive_cache.py", "workflow.py", "worker.py", "template.json"):
+            for fname in UPLOAD_FILES:
                 self._run(["upload", "-s", session, str(HERE / fname), f"{remote_dir}/{fname}"], timeout=120)
             self._upload_secret(session, token, remote_token)
             if remote_azure:

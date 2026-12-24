@@ -35,7 +35,12 @@ jobs:
         working-directory: web
         run: npm ci && npm run build
 
+      - name: install Pillow
+        run: python -m pip install --quiet --disable-pip-version-check Pillow==11.3.0
+
       - name: smoke-test macOS connector bundle
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
         run: |
           package="$RUNNER_TEMP/H3-Studio-macOS.zip"
           release/h3-studio/connector/build.sh HEAD "$package"
@@ -45,6 +50,22 @@ jobs:
           runner="$app/Contents/Resources/runtime.zsh"
           /bin/zsh "$runner" check
           if /bin/zsh "$runner" launch invalid; then exit 1; fi
+          python - "$app/Contents/Resources" <<'PY'
+          import sys
+          from pathlib import Path
+
+          res = Path(sys.argv[1]).resolve()
+          sys.path.insert(0, str(res))
+          import agent
+          import colab_runner
+
+          for module in (agent, colab_runner):
+              assert Path(module.__file__).resolve().parent == res, f"{module.__name__} not from bundle"
+          needed = [*colab_runner.UPLOAD_FILES, "web/dist/index.html", "web/dist/studio.js",
+                    "web/dist/style.css", "templates/product-promo/index.html"]
+          missing = [name for name in needed if not (res / name).is_file()]
+          assert not missing, f"bundle is missing {missing}"
+          PY
 
       - name: install FFmpeg
         env:
@@ -53,7 +74,6 @@ jobs:
 
       - name: python tests
         run: |
-          python -m pip install --quiet --disable-pip-version-check Pillow==11.3.0
           python -m unittest -v test_workspaces test_promo
 
       - name: verify English narration and subtitles
